@@ -290,7 +290,6 @@ var makeTalker = (function () {
         seen.renewed = true;
         if (!any) options.say('No words yet. Trying the microphone again…', true);
         drop();
-        sessionFor('play-and-record');
         setTimeout(function () { if (on && !session) listen(); }, 300);
       }, 5000);
     }
@@ -306,9 +305,6 @@ var makeTalker = (function () {
       if (any) { options.say('No new words for a while. If you are speaking, press Stop, then Talk.'); return; }
       deaf = true;
       options.say('No words are coming. If you are speaking, press Stop, then Talk.', true);
-    }
-    function sessionFor(type) {   // Safari's name for what the page does with sound; 'auto' leaves it to the browser
-      try { if (navigator.audioSession) navigator.audioSession.type = type; } catch (e) {}
     }
     function reopen(then) {   // after a start that heard nothing: open the microphone in another way and close it, so that the browser sets it up again
       var over = false, go = function (what) {
@@ -328,7 +324,10 @@ var makeTalker = (function () {
     }
     function history() {   // what the recognisers of this start told us, in a line
       var agent = /(Version|Chrome|CriOS|Firefox)\/[\d.]+/.exec(navigator.userAgent);
-      return (agent ? agent[0] + '; ' : '') + (seen.reopened ? 'microphone opened again: ' + seen.reopened + '; ' : '') +
+      // The browser's settings for sound (navigator.audioSession) are read and never set. From 31 December 2026, for a day, stop() set
+      // the type to 'auto': on an iPhone each start after that heard nothing, where the version before could stop and start again.
+      var sound = navigator.audioSession, state = sound ? 'sound ' + sound.type + (sound.state ? ' and ' + sound.state : '') + '; ' : '';
+      return (agent ? agent[0] + '; ' : '') + 'start ' + talk.starts + (talk.pause ? ', ' + talk.pause + ' s after Stop' : '') + '; ' + state + (seen.reopened ? 'microphone opened again: ' + seen.reopened + '; ' : '') +
         seen.map(function (s, i) { return 'try ' + (i + 1) + ': ' + (s.told.join(' ') || 'nothing') + (s.results ? ' and ' + s.results + ' results' : ''); }).join(', ');
     }
     function drop() {   // let go of a recogniser, so that the next one finds the microphone free
@@ -342,10 +341,11 @@ var makeTalker = (function () {
       if (talk && !talk.ended) return;
       if (talk) {   // go on: a pause counts two seconds, however long it was, which keeps the taps before it from the words after it
         talk.away += Date.now() - talk.stopped - 2000;
+        talk.pause = Math.round((Date.now() - talk.stopped) / 1000); talk.starts++;
         talk.ended = 0;
         if (talk.languages.indexOf(language) < 0) talk.languages.push(language);
       } else {
-        talk = { began: Date.now(), away: 0, ended: 0, stopped: 0, languages: [language], phrases: [], marks: [], trouble: [],
+        talk = { began: Date.now(), away: 0, ended: 0, stopped: 0, starts: 1, pause: 0, languages: [language], phrases: [], marks: [], trouble: [],
                  before: options.before ? options.before() : 0 };
       }
       failures = 0; kept = 0; tries = 0; any = false; last = Date.now(); seen = [];
@@ -380,7 +380,7 @@ var makeTalker = (function () {
         problem = 'No words were heard. If you were speaking, press Talk again. If that does not help, reload the page: your taps are kept.';
       }
       on = false; talk.ended = now(); talk.stopped = Date.now();
-      drop(); sessionFor('auto');
+      drop();
       options.done(made(), problem || '');
     }
 

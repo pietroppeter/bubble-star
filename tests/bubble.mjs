@@ -13,6 +13,8 @@ const page = await context.newPage(), errors = [];
 page.on('pageerror', e => errors.push(e.message));
 await context.addInitScript(() => {
   window.voices = [];
+  // Safari's settings for sound: a page that sets them can leave the next start of the microphone without words
+  window.sounds = []; Object.defineProperty(navigator, 'audioSession', { value: { get type() { return 'auto'; }, set type(t) { window.sounds.push(t); }, state: 'active' } });
   window.SpeechRecognition = window.webkitSpeechRecognition = class extends EventTarget {
     // window.mute: what an iPhone may do from the second start on, no start, no words, no error and no end
     start() { window.voices.push(this); this.res = []; this.mute = window.mute; if (!this.mute) setTimeout(() => { this.dispatchEvent(new Event('start')); this.onstart?.(); }, 20); }
@@ -186,6 +188,8 @@ await page.tap(does('talk')); assert.equal(await warns(), 0); await rest(900); a
 assert.match(await said(), /Listening/); await hear('now it hears me', true); assert.match(await said(), /now it hears me/);
 await page.tap(does('talk')); await rest(150); await page.tap(does('export')); await rest(100);
 const deaf = await text(); assert.match(deaf, /\[tap 1\][\s\S]*now it hears me/); assert.match(deaf, /no words had come for 1\d seconds \([^)]*try 1: start, try 2: start\)/, deaf);
+assert.match(deaf, /start 1; sound auto and active; /, 'and says which start it was, and what the sound was set to');
+assert.deepEqual(await page.evaluate(() => window.sounds), [], 'the settings for sound are never touched');
 // a phrase that starts over after a pause, and a last word of the browser that is only about the first one: nothing is lost
 await page.tap(does('clear')); await page.tap(does('clear')); await page.tap(does('talk')); await rest(60);
 await hear('please remove this'); await hear('please remove this sentence from the page'); await rest(300);
