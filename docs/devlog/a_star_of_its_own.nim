@@ -26,15 +26,15 @@ The review mode was already plain JavaScript without dependencies. Four things t
 #bubble-star :not(svg, svg *) { all: revert; box-sizing: border-box; }
 ```
 
-A rule that names an `id` is stronger than one that names only tags or classes, so the page's red buttons stay outside.
+In CSS a rule that names an `id` wins over one that names only tags or classes. So this rule wins over the page's rule for red buttons, and the buttons of the bar keep their own look. A style marked `!important` would still change them.
 
 **The place of the button.** narry has a header that stays in sight, with the button in it. A page that only loads the script has no such place, so there the bubble floats in a corner until the page gives it a button.
 
-**The text.** The review mode read the page's `main` element. A page without one is now read whole, which means that Bubble Star has to leave its own words out: otherwise a tap on *Stop* would be noted as a tap on the page.
+**The text.** To know which words a comment is about, and what was tapped, the script looks at the text inside the page's `<main>` tag. On a page without that tag it now looks at the whole body. The bar is in the body too, so the script has to skip it: otherwise a tap on *Stop* would be noted as a tap on the page.
 
 ## A mistake found on the way
 
-A browser keeps the comments under a name, and the name was the path of the page's source, such as `docs/index.nim`. Browsers keep one storage for each address up to the first slash, so all the sites of one GitHub account share it. Two sites that both have a `docs/index.nim` at the same revision could have shown each other's comments. We found this by reading the code, and did not see it happen. The name now holds the path of the page, or the name of the repository on a nimib page.
+A browser keeps the comments under a name, and the name was the path of the page's source, such as `docs/index.nim`. A browser has one storage for each domain, and all the GitHub Pages sites of one account are on the same domain, such as `pietroppeter.github.io`. Two sites that both have a `docs/index.nim` at the same revision could have shown each other's comments. We found this by reading the code, and did not see it happen. The name is now the path of the page in its address, which starts with the site's name. On a nimib page it is the name of the repository followed by the path of the source, such as `narry/docs/index.nim`.
 
 ## What was checked
 

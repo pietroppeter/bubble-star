@@ -27,7 +27,7 @@ Without a selection the button says **Note**, and the comment is about the whole
 Press **Talk**, allow the microphone, and say what you think while you scroll. When you say *this picture* or *this number*, tap it. The page writes down your words, which section was on the screen, and what you tapped.
 
 - Each tap leaves a square with a number. Tap the square to remove it, or drag it to the right place.
-- Two letters beside *Stop*, on a page that has them, are the language it listens for. Press them to change it.
+- If the page offers more than one language, two letters beside *Stop*, such as EN, show the one you are expected to speak. Press them to change it.
 - Press **Stop** for a pause, and **Talk** to go on, as often as you like.
 - **Look at the bar when you begin: it shows your words as you say them.** On an iPhone the microphone sometimes hears nothing. The page then tries again by itself, and the bar gets a thick yellow border and says that no words are coming. Press *Stop*, then *Talk*. If that does not help, reload the page: what you said and tapped is kept.
 

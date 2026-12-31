@@ -52,10 +52,12 @@ Settings are attributes of the script tag:
 | `data-page` | the name the comments are kept under in the browser | the path of the page |
 | `data-root` | a CSS selector for the element that holds the text | `main`, or the whole body |
 | `data-talk-languages` | the languages a reader can speak, the default first: `en-US it-IT` | `en-US` |
-| `data-help` | the page that the **?** window links to, or `none` | [How a review works](../how-to-review/) |
-| `data-button` | `none` for no floating bubble: only `?review` opens the review | the bubble floats |
+| `data-help` | the page that the help window links to (the **?** in the bar opens it); write `none` for no link | [How a review works](../how-to-review/) |
+| `data-button` | write `none` for no floating bubble; your own button and `?review` still open the review | the bubble floats, unless the page has its own button |
 
-With `data-version`, the comments belong to one revision of the page: a new revision starts empty, and comments that were never copied come along in the next export, marked with the revision they were written on. The line *Page revision 12* appears under the title, or in an element with the attribute `data-bubble-star-revision`.
+With `data-version`, the comments belong to one revision of the page. When you publish a new revision, the reader no longer sees the comments made on the old one. Those that were never copied are not lost: the next export includes them, and says which revision they are about.
+
+The line *Page revision 12* appears under the title, or in an element with the attribute `data-bubble-star-revision`.
 
 If you publish the same page at several addresses, such as a preview for each commit, give it one `data-page`. Otherwise each address has its own comments.
 
@@ -74,7 +76,7 @@ Bubble Star takes its colours from six CSS variables, when the page sets them:
 }
 ```
 
-The page's other styles do not reach the bar and its windows, unless they are marked `!important`.
+The page's other styles do not change the bar and its windows. The exceptions are styles marked `!important`, and rules that name an `id` of the `body` or `html` element.
 
 ## On a nimib page
 
@@ -90,12 +92,12 @@ nbSave
 
 `bubble_star.nim` is in the same repository. Install it with `nimble install https://github.com/pietroppeter/bubble-star`, or put a clone on the path. `nbBubbleStar` reads the notebook's file, its revision and its commit from git when the page is built. The revision is the number of commits that changed the notebook.
 
-The script goes inside the page, which stays one file. For a site with many pages, `nbBubbleStar(tsrc = "../bubble-star.js")` loads a shared copy instead. The other arguments are the settings above: `tlibrary`, `thelp`, `ttalkLanguages`, `tpage`, `ttitle`, `troot`, `tbutton`.
+`nbBubbleStar()` writes the whole script into the HTML, so the page works as a single file. For a site with many pages, `nbBubbleStar(tsrc = "../bubble-star.js")` loads a shared copy instead. The other arguments are settings of the table above with a `t` in front, as nimib writes the arguments of its blocks: `tlibrary` is `data-library`, and `ttalkLanguages` is `data-talk-languages`. The others are `thelp`, `tpage`, `ttitle`, `troot` and `tbutton`.
 
 ## Where it works
 
 - The page needs a text that stays as it is while it is read, such as an article or documentation. An application that redraws its page would lose the marks.
 - The tests run in Chromium at the size of a phone. The review mode Bubble Star comes from is used on an iPhone, in Safari. This version has not been tried there yet.
-- A page with a content security policy has to allow the script, and the style element that the script adds.
+- If your site sends a `Content-Security-Policy` header, it has to allow the script (`script-src https://pietroppeter.github.io`, or your own address) and the styles it adds (`style-src 'unsafe-inline'`).
 """
 nbSave

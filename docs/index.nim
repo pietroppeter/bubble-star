@@ -29,7 +29,7 @@ Add one line of HTML to the page:
 
 The bubble then floats in the bottom right corner. [Use it](use-it/) says how to put the bubble in your own header, how to set the colours, and how to load a copy of the file from your own site.
 
-A page made with [nimib](https://github.com/pietroppeter/nimib) needs one line of Nim, `nbBubbleStar()`, and its reviews also say which file the page is made from, and at which commit.
+[nimib](https://github.com/pietroppeter/nimib) makes web pages from programs written in the language Nim. There, the package `bubble_star` adds the script with one call, `nbBubbleStar()`. The reviews of such a page also say which file it is made from, and at which commit.
 
 ## What the author gets
 
@@ -39,7 +39,7 @@ The review is Markdown. This one has a written comment and a short talk:
 nbText: "~~~markdown\n" & readFile(docsDir / "data" / "example_review.md").strip & "\n~~~"
 
 nbText: """
-Each comment quotes the words it is about and names their section, so a person or a coding agent can find the place. [Bubble Star's skill](https://github.com/pietroppeter/bubble-star/blob/main/skills/bubble-star-review/SKILL.md) tells a coding agent how to read a review and apply it.
+Each comment quotes the words it is about and names their section, so a person or a coding agent can find the place. For a coding agent there is also a [file of instructions](https://github.com/pietroppeter/bubble-star/blob/main/skills/bubble-star-review/SKILL.md) (a *skill*) in the repository, which says how to read a review and apply it.
 
 ## What it does not do
 
@@ -49,6 +49,6 @@ Each comment quotes the words it is about and names their section, so a person o
 
 ## Where it stands
 
-Bubble Star began as the review mode of [tabelline](https://pietroppeter.github.io/tabelline/devlog/review-mode/)'s pages, and learnt to listen on [narry](https://pietroppeter.github.io/narry/)'s. The first version as a library of its own is 0.1.0. The [roadmap](roadmap/) lists what comes next, and the [devlog](devlog/) tells how each step was made.
+The comments were first made for the site of [tabelline](https://pietroppeter.github.io/tabelline/devlog/review-mode/), a library for tables, and *Talk* was added on the site of [narry](https://pietroppeter.github.io/narry/), a library for arrays. The first version as a library of its own is 0.1.0. The [roadmap](roadmap/) lists what comes next, and the [devlog](devlog/) tells how each step was made.
 """
 nbSave
