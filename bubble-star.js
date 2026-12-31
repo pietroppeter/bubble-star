@@ -17,8 +17,8 @@ var STYLE = "#bubble-star, mark.bs-mark {\n\
 color: var(--bs-ink); background: var(--bs-paper); border: 1px solid var(--bs-ink); cursor: pointer; touch-action: none; }\n\
 .bs-line { font-size: .92rem; }\n\
 [data-bubble-star], #bubble-star { -webkit-tap-highlight-color: transparent; }   \n\
-[data-bubble-star][aria-pressed=\"true\"] .bs-icon :first-child { fill: var(--bubble-star-open, var(--bubble-star-tap, #a0309a)); stroke: var(--bubble-star-open-line, var(--bubble-star-open, var(--bubble-star-tap, #a0309a))); }\n\
-[data-bubble-star][aria-pressed=\"true\"] .bs-icon :last-child { stroke: var(--bubble-star-open-star, var(--bubble-star-paper, #fffdf8)); }\n\
+:is([data-bubble-star][aria-pressed=\"true\"], #bubble-star .bs-name) .bs-icon :first-child { fill: var(--bubble-star-open, var(--bubble-star-tap, #a0309a)); stroke: var(--bubble-star-open-line, var(--bubble-star-open, var(--bubble-star-tap, #a0309a))); }\n\
+:is([data-bubble-star][aria-pressed=\"true\"], #bubble-star .bs-name) .bs-icon :last-child { stroke: var(--bubble-star-open-star, var(--bubble-star-paper, #fffdf8)); }\n\
 mark.bs-mark { all: unset; background: color-mix(in srgb, var(--bs-accent) 32%, transparent); color: inherit; box-shadow: 0 2px 0 var(--bs-accent); cursor: pointer; }\n\
 mark.bs-mark.bs-current { background: color-mix(in srgb, var(--bs-accent) 62%, transparent); }\n\
 #bubble-star .bs-bar { position: fixed; z-index: 50; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; width: max-content;\n\
@@ -85,6 +85,7 @@ background: var(--bs-paper); border: 1px solid var(--bs-line); white-space: pre-
 #bubble-star .bs-bar .bs-ask { font-weight: 700; border-right: 1px solid var(--bs-line); }\n\
 #bubble-star dialog:is(.bs-help, .bs-long) { width: min(26rem, calc(100vw - 2rem)); margin: auto; border: 1px solid var(--bs-ink); }\n\
 #bubble-star dialog:is(.bs-help, .bs-long) p, #bubble-star dialog:is(.bs-help, .bs-long) ul { margin: 0 0 .8rem; }\n\
+#bubble-star .bs-name { display: flex; align-items: center; gap: .5rem; }\n\
 #bubble-star dialog:is(.bs-help, .bs-long) ul { padding-left: 1.2rem; }\n\
 #bubble-star dialog:is(.bs-help, .bs-long) a { color: var(--bs-ink); }\n\
 #bubble-star dialog:is(.bs-help, .bs-long) li { margin: 0 0 .4rem; }\n\
@@ -1430,7 +1431,7 @@ function review(root, host) {
   var help = document.createElement('dialog');
   help.className = 'bs-sheet bs-help';
   help.setAttribute('aria-label', 'Bubble Star');
-  help.innerHTML = '<form method="dialog"><p class="bs-where">Bubble Star</p>' +
+  help.innerHTML = '<form method="dialog"><p class="bs-where bs-name">' + STAR + 'Bubble Star</p>' +
     '<p>This is how you comment on a page. With the small bar you can tell the author what you think while you read. Nothing on the page changes for other readers, and nobody sees your comments until you send them.</p>' +
     '<ul><li><b>Note</b>: write a comment. Select some words first to comment on them.</li>' +
     '<li><b>Talk</b>: say what you think, and tap what you are talking about.</li>' +

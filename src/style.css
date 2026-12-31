@@ -18,8 +18,8 @@
 /* The bubble in the page's own button has the colour of the button's text, as the icons beside it. While the review is open
    it is filled: --bubble-star-open (the inside), --bubble-star-open-star, --bubble-star-open-line (the outline, as the inside when not set) */
 [data-bubble-star], #bubble-star { -webkit-tap-highlight-color: transparent; }   /* a phone flashes a grey square on what is tapped; the bubble shows by its colour */
-[data-bubble-star][aria-pressed="true"] .bs-icon :first-child { fill: var(--bubble-star-open, var(--bubble-star-tap, #a0309a)); stroke: var(--bubble-star-open-line, var(--bubble-star-open, var(--bubble-star-tap, #a0309a))); }
-[data-bubble-star][aria-pressed="true"] .bs-icon :last-child { stroke: var(--bubble-star-open-star, var(--bubble-star-paper, #fffdf8)); }
+:is([data-bubble-star][aria-pressed="true"], #bubble-star .bs-name) .bs-icon :first-child { fill: var(--bubble-star-open, var(--bubble-star-tap, #a0309a)); stroke: var(--bubble-star-open-line, var(--bubble-star-open, var(--bubble-star-tap, #a0309a))); }
+:is([data-bubble-star][aria-pressed="true"], #bubble-star .bs-name) .bs-icon :last-child { stroke: var(--bubble-star-open-star, var(--bubble-star-paper, #fffdf8)); }
 mark.bs-mark { all: unset; background: color-mix(in srgb, var(--bs-accent) 32%, transparent); color: inherit; box-shadow: 0 2px 0 var(--bs-accent); cursor: pointer; }
 mark.bs-mark.bs-current { background: color-mix(in srgb, var(--bs-accent) 62%, transparent); }
 /* the bar: placed by the script; a drag anywhere on it moves it */
@@ -92,6 +92,7 @@ mark.bs-mark.bs-current { background: color-mix(in srgb, var(--bs-accent) 62%, t
 #bubble-star .bs-bar .bs-ask { font-weight: 700; border-right: 1px solid var(--bs-line); }
 #bubble-star dialog:is(.bs-help, .bs-long) { width: min(26rem, calc(100vw - 2rem)); margin: auto; border: 1px solid var(--bs-ink); }
 #bubble-star dialog:is(.bs-help, .bs-long) p, #bubble-star dialog:is(.bs-help, .bs-long) ul { margin: 0 0 .8rem; }
+#bubble-star .bs-name { display: flex; align-items: center; gap: .5rem; }
 #bubble-star dialog:is(.bs-help, .bs-long) ul { padding-left: 1.2rem; }
 #bubble-star dialog:is(.bs-help, .bs-long) a { color: var(--bs-ink); }
 #bubble-star dialog:is(.bs-help, .bs-long) li { margin: 0 0 .4rem; }

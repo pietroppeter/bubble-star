@@ -799,7 +799,7 @@ function review(root, host) {
   var help = document.createElement('dialog');
   help.className = 'bs-sheet bs-help';
   help.setAttribute('aria-label', 'Bubble Star');
-  help.innerHTML = '<form method="dialog"><p class="bs-where">Bubble Star</p>' +
+  help.innerHTML = '<form method="dialog"><p class="bs-where bs-name">' + STAR + 'Bubble Star</p>' +
     '<p>This is how you comment on a page. With the small bar you can tell the author what you think while you read. Nothing on the page changes for other readers, and nobody sees your comments until you send them.</p>' +
     '<ul><li><b>Note</b>: write a comment. Select some words first to comment on them.</li>' +
     '<li><b>Talk</b>: say what you think, and tap what you are talking about.</li>' +
