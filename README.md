@@ -1,6 +1,8 @@
 # <img src="logo.svg" alt="" width="40" align="top"> Bubble Star
 
-A button for any web page. It lets a reader comment on the page while reading it, by writing or by talking, and copies all the comments as one Markdown text to send to the author.
+**A button to babble with any web page.**
+
+A reader presses it to comment on the page while reading it, by writing or by talking. Then one press copies all the comments as one Markdown text to send to the author.
 
 ```html
 <script src="https://pietroppeter.github.io/bubble-star/bubble-star.js" defer></script>
