@@ -1,0 +1,12 @@
+deps/
+node_modules/
+_site/
+*.html
+!tests/plain.html
+!tests/header.html
+nimcache/
+tests/pictures/
+tests/nimib_page
+docs/all
+docs/bubble-star.js
+docs/assets/site.css

@@ -1,0 +1,38 @@
+<!doctype html>
+<!-- A page that gives every setting: its own button in a header that stays in sight, a revision, a source, and two languages. -->
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A page with a header</title>
+<style>
+  :root { --bubble-star-paper: #14202b; --bubble-star-ink: #eaf2f8; --bubble-star-accent: #4fb3bf; --bubble-star-tap: #ff9f80; }
+  html { scroll-padding-top: 60px; }
+  body { margin: 0; font: 17px/1.55 system-ui, sans-serif; background: #14202b; color: #eaf2f8; }
+  a { color: #8fd3ff; }
+  header { position: sticky; top: 0; display: flex; justify-content: space-between; align-items: center; padding: 4px 16px; background: #0d161e; }
+  header button { min-width: 44px; min-height: 44px; background: none; border: 0; color: inherit; }
+  main { padding: 0 16px; max-width: 42rem; margin: auto; }
+</style>
+</head>
+<body>
+<header><span>A page</span><span><button type="button" class="tool">Look</button><button type="button" data-bubble-star></button></span></header>
+<main>
+<h1>A page with a header</h1>
+<p class="lede">It says which revision it is, where its source is, and which two languages its readers speak.</p>
+<p>This page has its own button for the review, in the header, and its own dark colours, which Bubble Star takes from four variables of its style.</p>
+<p>A second paragraph, long enough to be read twice and to be commented on: it goes on for a while, and then it stops, as paragraphs do.</p>
+<p>A third paragraph with <a href="https://example.com/">a link to somewhere</a> in it, so that a tap while talking has something to point at and not follow.</p>
+<h2 id="first">The first section</h2>
+<p>Words under the first section. They are here so that a comment can say which section it is in, and an export can say it too.</p>
+<div style="height: 60vh"></div>
+<h2 id="second">The second section</h2>
+<p>Words under the second section, far enough down the page that somebody has to scroll to reach them, on a phone and on a laptop.</p>
+<div style="height: 160vh"></div>
+<h2 id="third">The third section</h2>
+<p>The end of the page.</p>
+<div style="height: 60vh"></div>
+</main>
+<script src="../bubble-star.js" data-page="tests/header" data-source="tests/header.html" data-version="7" data-commit="a1b2c3d"
+  data-updated="31 Dec 2026" data-library="Bubble Star 0.1" data-talk-languages="en-US it-IT" data-help="../how-to-review/" defer></script>
+</body>
+</html>
