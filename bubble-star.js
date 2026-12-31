@@ -16,6 +16,7 @@ var STYLE = "#bubble-star, mark.bs-mark {\n\
 #bubble-star .bs-bubble { position: fixed; z-index: 45; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; padding: 0;\n\
 color: var(--bs-ink); background: var(--bs-paper); border: 1px solid var(--bs-ink); cursor: pointer; touch-action: none; }\n\
 .bs-line { font-size: .92rem; }\n\
+[data-bubble-star], #bubble-star { -webkit-tap-highlight-color: transparent; }   \n\
 [data-bubble-star][aria-pressed=\"true\"] .bs-icon :first-child { fill: var(--bubble-star-open, var(--bubble-star-tap, #a0309a)); stroke: var(--bubble-star-open-line, var(--bubble-star-open, var(--bubble-star-tap, #a0309a))); }\n\
 [data-bubble-star][aria-pressed=\"true\"] .bs-icon :last-child { stroke: var(--bubble-star-open-star, var(--bubble-star-paper, #fffdf8)); }\n\
 mark.bs-mark { all: unset; background: color-mix(in srgb, var(--bs-accent) 32%, transparent); color: inherit; box-shadow: 0 2px 0 var(--bs-accent); cursor: pointer; }\n\
@@ -818,7 +819,8 @@ function review(root, host) {
   // (`data-button="none"`): then only a link to page/?review opens the review.
   // A page that says its revision shows it, *Page revision 12 · edited 10 Nov 2026*, in its
   // element with `data-bubble-star-revision`, or under its lede or title.
-  var STAR = '<svg class="bs-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+  // The drawing sits a little low in its square, so that the star, and not the tail, is level with the icons beside it.
+  var STAR = '<svg class="bs-icon" viewBox="0 -1.5 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
     '<path d="M4 3h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M12 6.4v7.2M8.9 8.2l6.2 3.6M15.1 8.2l-6.2 3.6"/></svg>';
   if (page.version) {
     var slot = document.querySelector('[data-bubble-star-revision]');

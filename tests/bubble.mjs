@@ -33,6 +33,8 @@ await page.goto(url);
 assert.equal(await page.isVisible('.bs-bar'), false, 'nothing floats');
 const bubble = '[data-bubble-star]';   // in the header, which is always in sight
 const icon = () => page.evaluate(() => [...document.querySelectorAll('[data-bubble-star] .bs-icon > *')].map(e => getComputedStyle(e)).map(s => [s.fill, s.stroke]));
+const tapped = () => page.evaluate(() => [...document.querySelectorAll('[data-bubble-star], #bubble-star button')].map(e => getComputedStyle(e).webkitTapHighlightColor));
+assert.ok((await tapped()).every(c => c === 'rgba(0, 0, 0, 0)'), 'no square flashes on a tap');
 assert.deepEqual(await icon(), [['none', 'rgb(234, 242, 248)'], ['none', 'rgb(234, 242, 248)']], 'closed, it has the colour of the text beside it');
 await page.tap(bubble);
 assert.deepEqual(await icon(), [['rgb(255, 159, 128)', 'rgb(255, 159, 128)'], ['none', 'rgb(20, 32, 43)']], 'open, it is filled with the colour of the taps');
