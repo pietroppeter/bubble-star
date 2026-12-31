@@ -8,6 +8,7 @@
 //   data-old-page   the key of the page's comments in the review mode before Bubble Star (nimib-review), to bring them along
 //   data-root       a selector: the element that holds the text; without it, <main>, or else the whole body
 //   data-help       the page the ? window links to; "none" for no link
+//   data-send       where a review goes: a new issue on GitHub (https://github.com/OWNER/REPO/issues/new) or a pan-pan server; adds the button Send
 //   data-button     "none": no bubble that floats, on a page without a button of its own
 var tag = document.currentScript, page = {};
 Object.keys(tag ? tag.dataset : {}).forEach(function (k) { page[k] = tag.dataset[k]; });

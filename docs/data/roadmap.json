@@ -16,6 +16,9 @@
     { "id": "narry", "title": "narry uses it", "status": "done", "owner": "Build Bubble Star for any page", "post": "narry-uses-it",
       "what": "narry's pages load Bubble Star and drop their own review.js, talk.js and review.nim. Comments that a reader wrote with the old review mode and never exported come along.",
       "done_when": "narry's repository has no copy of the review mode, and its test passes with Bubble Star." },
+    { "id": "send", "title": "Send a review from the page", "status": "started", "owner": "Build Bubble Star for any page",
+      "what": "A page names where its reviews go, and the bar gets a button *Send* that opens a GitHub issue, or a [pan-pan](https://github.com/pietroppeter/pantelegrafo) server, with the review in it. The button is built. pan-pan's page that receives a review is not. It stays optional: without an address, Bubble Star copies the review as before.",
+      "done_when": "A reader of narry's site has sent a review with it, and it has become an issue." },
     { "id": "claude-artifacts", "title": "claude-artifacts uses it", "status": "planned",
       "what": "The pages there are made in many ways, so this is the first real test of one script tag for any page.",
       "done_when": "Every page there has the bubble, and shared/review is gone." },
@@ -24,8 +27,8 @@
       "done_when": "None of the three has a copy of its own." }
   ],
   "ideas": [
-    { "title": "Send a review from the page", "from": "Pietro", "on": "31 Dec 2026",
-      "what": "A page could name a [pantelegrafo](https://github.com/pietroppeter/pantelegrafo) server. The bar would then have a button *Send*, and the author's answers could come back to the page. It stays optional: without a server, Bubble Star copies the review as it does today." },
+    { "title": "Answers that come back to the page", "from": "Pietro", "on": "31 Dec 2026",
+      "what": "When a review goes to a [pan-pan](https://github.com/pietroppeter/pantelegrafo) server, the author's answers could appear on the page, beside the comments." },
     { "title": "The bar in the reader's language", "from": "Claude", "on": "31 Dec 2026",
       "what": "The words of the bar and of its window are English only, also on a page in Italian." },
     { "title": "Delete one talk", "from": "Claude", "on": "31 Dec 2026",

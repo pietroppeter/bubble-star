@@ -922,7 +922,7 @@ function review(root, host) {
   // A small bar floats over the page, at the bottom right until it is moved.
   // It is there only while the review is open: *Note* writes one on the whole page (*Comment ✓* on the words
   // selected), Talk listens, the count opens the first comment, and Export, there when there is
-  // something to export, copies everything at once; after it, Clear can empty the page for the next round. A selection is kept as soon as it is made, because tapping a button can clear it.
+  // something to export, copies everything at once, and Send, when the page names an address, opens them there; after either, Clear can empty the page for the next round. A selection is kept as soon as it is made, because tapping a button can clear it.
   var bar = document.createElement('div');
   bar.className = 'bs-bar';
   bar.hidden = true;
@@ -938,6 +938,7 @@ function review(root, host) {
     '<button type="button" data-do="talk" aria-label="Talk about the page while you read it">Talk</button>' +
     '<button type="button" data-do="next" class="bs-count"></button>' +
     '<button type="button" data-do="export">Export</button>' +
+    (page.send ? '<button type="button" data-do="send">Send</button>' : '') +   // the page names where a review goes
     '<button type="button" data-do="clear" class="bs-clear">Clear</button>';
   host.appendChild(bar);
   movable(bar, 'bubble-star-bar', { x: 1, y: 1 }, '*');
@@ -963,6 +964,7 @@ function review(root, host) {
     if (act === 'next') step(1);
     if (act === 'add') add();
     if (act === 'export') copyAll(b);
+    if (act === 'send') sendAll();
     if (act === 'clear') { if (b.dataset.sure) clearAll(); else { b.dataset.sure = 'yes'; b.textContent = 'Clear all?'; } }
     if (act === 'talk') { if (talker.talking()) { talker.stop(); showTalk(); } else startTalk(); }
     if (act === 'language') { talker.nextLanguage(); showTalk(); }
@@ -981,7 +983,8 @@ function review(root, host) {
     c.textContent = full ? 'Storage full: export' : notes.length;
     c.hidden = !full && !notes.length;
     c.setAttribute('aria-label', counted(notes.length, 'comment') + ': open the first');
-    bar.querySelector('[data-do="export"]').hidden = !notes.length && !talks.length && !waiting().length;
+    var nothing = !notes.length && !talks.length && !waiting().length;
+    bar.querySelectorAll('[data-do="export"], [data-do="send"]').forEach(function (b) { b.hidden = nothing; });
     var clear = bar.querySelector('.bs-clear');
     clear.hidden = !copiedAll;
     clear.textContent = 'Clear';
@@ -1326,7 +1329,7 @@ function review(root, host) {
     return Object.keys(found).map(function (v) { return found[v]; })
       .sort(function (a, b) { return (parseInt(b.version, 10) || 0) - (parseInt(a.version, 10) || 0); });
   }
-  function copyAll(button) {
+  function wholeReview() {   // everything not yet copied, as one text
     if (current >= 0) leave();
     var idx = textIndex(), list = notes.slice(), spoken = talks.slice();
     waiting().forEach(function (old) {
@@ -1334,7 +1337,33 @@ function review(root, host) {
       list = list.concat(old.notes);
       spoken = spoken.concat(old.talks);
     });
-    var text = exportText(list, spoken);
+    return exportText(list, spoken);
+  }
+  // Send opens the address of data-send in a new tab, with the review in it. Bubble Star itself makes no request: the reader
+  // sees the text there, signs in there, and presses the button that makes it public. Two kinds of address are known:
+  //   a new issue on GitHub (…/issues/new), which takes the title and the text after the ?, up to about 8,000 characters;
+  //   any other, such as pan-pan, which gets them after the #. A browser never sends that part to a server: the page there reads it.
+  // Nothing here is deleted or marked as copied, because nobody tells this page whether the review was sent in the end.
+  var ON_GITHUB = 7000;   // characters of an address that GitHub still accepts, with some room
+  function sendAll() {
+    var text = wholeReview(), to = page.send, title = 'Review of “' + page.title + '”';
+    function part(name, value) { return name + '=' + encodeURIComponent(value); }
+    if (/\/issues\/new\/?(\?|$)/.test(to)) {
+      var start = to + (to.indexOf('?') < 0 ? '?' : '&') + part('title', title) + '&';
+      to = start + part('body', text);
+      if (to.length > ON_GITHUB) {
+        to = start + part('body', 'The review is too long for this link, so it was copied. Paste it here, in place of this line.');
+        if (navigator.clipboard) navigator.clipboard.writeText(text).catch(function () {});
+      }
+    } else to += '#' + part('title', title) + '&' + part('review', text);
+    var a = document.createElement('a');
+    a.href = to; a.target = '_blank'; a.rel = 'noopener';
+    a.click();
+    copiedAll = true;   // Clear appears
+    show();
+  }
+  function copyAll(button) {
+    var text = wholeReview();
     function done() {
       try { localStorage.setItem(COPIED, new Date().toISOString()); } catch (e) {}
       copiedAll = true;
@@ -1382,7 +1411,8 @@ function review(root, host) {
     '<p>This is how you comment on a page. With the small bar you can tell the author what you think while you read. Nothing on the page changes for other readers, and nobody sees your comments until you send them.</p>' +
     '<ul><li><b>Note</b>: write a comment. Select some words first to comment on them.</li>' +
     '<li><b>Talk</b>: say what you think, and tap what you are talking about.</li>' +
-    '<li><b>Export</b>: copy all your comments, to send them. It appears after your first one.</li></ul>' +
+    '<li><b>Export</b>: copy all your comments, to send them. It appears after your first one.</li>' +
+    (page.send ? '<li><b>Send</b>: open them in a new tab, where you can read them once more and send them to the author.</li>' : '') + '</ul>' +
     '<p>You can drag the bar out of the way.</p>' +
     '<div class="bs-actions"><a target="_blank" rel="noopener">How it works</a><button class="bs-save">Got it</button></div></form>';
   host.appendChild(help);
@@ -1413,6 +1443,7 @@ function review(root, host) {
 //   data-old-page   the key of the page's comments in the review mode before Bubble Star (nimib-review), to bring them along
 //   data-root       a selector: the element that holds the text; without it, <main>, or else the whole body
 //   data-help       the page the ? window links to; "none" for no link
+//   data-send       where a review goes: a new issue on GitHub (https://github.com/OWNER/REPO/issues/new) or a pan-pan server; adds the button Send
 //   data-button     "none": no bubble that floats, on a page without a button of its own
 var tag = document.currentScript, page = {};
 Object.keys(tag ? tag.dataset : {}).forEach(function (k) { page[k] = tag.dataset[k]; });

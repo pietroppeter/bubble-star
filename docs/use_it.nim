@@ -53,6 +53,7 @@ Settings are attributes of the script tag:
 | `data-root` | a CSS selector for the element that holds the text | `main`, or the whole body |
 | `data-talk-languages` | the languages a reader can speak, the default first: `en-US it-IT` | `en-US` |
 | `data-old-page` | for a page that had `nimib-review`, the review mode before Bubble Star: the name its comments were kept under, so that they come along | nothing is looked for |
+| `data-send` | where a review goes, for the button *Send* ([below](#a-button-to-send-the-review)) | no such button: the reader copies the review with *Export* |
 | `data-help` | the page that the help window links to (the **?** in the bar opens it); write `none` for no link | [How a review works](../how-to-review/) |
 | `data-button` | write `none` for no floating bubble; your own button and `?review` still open the review | the bubble floats, unless the page has its own button |
 
@@ -61,6 +62,19 @@ With `data-version`, the comments belong to one revision of the page. When you p
 The line *Page revision 12* appears under the title, or in an element with the attribute `data-bubble-star-revision`.
 
 If you publish the same page at several addresses, such as a preview for each commit, give it one `data-page`. Otherwise each address has its own comments.
+
+## A button to send the review
+
+Without this setting, a reader copies the review with *Export* and pastes it where you read it. With `data-send`, the bar also has a button *Send*, which opens the address you name in a new tab, with the review already there:
+
+```html
+<script src="bubble-star.js" data-send="https://github.com/OWNER/REPOSITORY/issues/new" defer></script>
+```
+
+- **A new issue on GitHub**, as above. The reader signs in to GitHub, sees the title and the text filled in, and submits the issue under their own name. You need no server. An address can hold about 8,000 characters, so a longer review is copied instead, and the issue asks the reader to paste it.
+- **A server of yours.** For any other address, the title and the text come after the `#`, as `#title=…&review=…`. A browser does not send that part to the server: a script of the page there reads it, shows it to the reader, and sends it when the reader says so. [pan-pan](https://github.com/pietroppeter/pantelegrafo) is meant to have such a page. It does not have one yet.
+
+Bubble Star is not told whether the reader sent the review in the end. So the comments stay on the page, and *Clear* appears in the bar.
 
 ## The colours
 
@@ -103,7 +117,7 @@ nbSave
 
 `bubble_star.nim` is in the same repository. Install it with `nimble install https://github.com/pietroppeter/bubble-star`, or put a clone on the path. `nbBubbleStar` reads the notebook's file, its revision and its commit from git when the page is built. The revision is the number of commits that changed the notebook.
 
-`nbBubbleStar()` writes the whole script into the HTML, so the page works as a single file. For a site with many pages, `nbBubbleStar(tsrc = "../bubble-star.js")` loads a shared copy instead. The other arguments are settings of the table above with a `t` in front, as nimib writes the arguments of its blocks: `tlibrary` is `data-library`, and `ttalkLanguages` is `data-talk-languages`. The others are `thelp`, `tpage`, `ttitle`, `troot`, `tbutton` and `toldPage`.
+`nbBubbleStar()` writes the whole script into the HTML, so the page works as a single file. For a site with many pages, `nbBubbleStar(tsrc = "../bubble-star.js")` loads a shared copy instead. The other arguments are settings of the table above with a `t` in front, as nimib writes the arguments of its blocks: `tlibrary` is `data-library`, and `ttalkLanguages` is `data-talk-languages`. The others are `thelp`, `tpage`, `ttitle`, `troot`, `tbutton`, `toldPage` and `tsend`.
 
 ## Where it works
 

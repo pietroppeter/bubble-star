@@ -9,5 +9,6 @@ The first version as a library of its own, from the review mode of narry's site:
 - the open bubble takes the page's colours, through three more variables;
 - the star is level with the icons beside it, and no square flashes on a tap;
 - `data-old-page` brings along the comments of narry's older review mode;
+- `data-send` adds a button *Send*, which opens a new GitHub issue, or a page of your own, with the review in it;
 - the export's format is `bubble-star/1`;
 - `bubble_star.nim` puts it on a nimib page.
