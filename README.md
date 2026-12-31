@@ -1,4 +1,4 @@
-# 💬 Bubble Star
+# <img src="logo.svg" alt="" width="40" align="top"> Bubble Star
 
 A button for any web page. It lets a reader comment on the page while reading it, by writing or by talking, and copies all the comments as one Markdown text to send to the author.
 
