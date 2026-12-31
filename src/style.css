@@ -17,6 +17,7 @@
 .bs-line { font-size: .92rem; }
 /* The bubble in the page's own button has the colour of the button's text, as the icons beside it. While the review is open
    it is filled: --bubble-star-open (the inside), --bubble-star-open-star, --bubble-star-open-line (the outline, as the inside when not set) */
+[data-bubble-star], #bubble-star { -webkit-tap-highlight-color: transparent; }   /* a phone flashes a grey square on what is tapped; the bubble shows by its colour */
 [data-bubble-star][aria-pressed="true"] .bs-icon :first-child { fill: var(--bubble-star-open, var(--bubble-star-tap, #a0309a)); stroke: var(--bubble-star-open-line, var(--bubble-star-open, var(--bubble-star-tap, #a0309a))); }
 [data-bubble-star][aria-pressed="true"] .bs-icon :last-child { stroke: var(--bubble-star-open-star, var(--bubble-star-paper, #fffdf8)); }
 mark.bs-mark { all: unset; background: color-mix(in srgb, var(--bs-accent) 32%, transparent); color: inherit; box-shadow: 0 2px 0 var(--bs-accent); cursor: pointer; }
