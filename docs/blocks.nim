@@ -34,7 +34,7 @@ func between(html, open, close: string, change: proc (inner: string): string {.n
   var i = 0
   while true:
     let a = html.find(open, i)
-    let b = if a < 0: -1 else: html.find(close, a)
+    let b = if a < 0: -1 else: html.find(close, a + open.len)
     if b < 0: return result & html[i .. ^1]
     result.add html[i ..< a] & change(html[a + open.len ..< b])
     i = b + close.len
