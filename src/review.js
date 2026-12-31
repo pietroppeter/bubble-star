@@ -711,35 +711,49 @@ function review(root, host) {
   }
   // Send opens the address of data-send in a new tab, with the review in it. Bubble Star itself makes no request: the reader
   // sees the text there, signs in there, and presses the button that makes it public. Two kinds of address are known:
-  //   a new issue on GitHub (…/issues/new), which takes the title and the text after the ?, up to about 8,000 characters;
+  //   a new issue on GitHub (…/issues/new), which takes the title and the text after the ?, up to a limit;
   //   any other, such as pan-pan, which gets them after the #. A browser never sends that part to a server: the page there reads it.
   // Nothing here is deleted or marked as copied, because nobody tells this page whether the review was sent in the end.
-  var ON_GITHUB = 7000;   // characters of an address that GitHub still accepts, with some room
+  //
+  // GitHub's limit, measured on 31 December 2026. Signed in, an address can have 8,195 characters. A reader who is not signed in goes through
+  // the page that signs them in, which gets the address encoded once more and forgets it when that is longer than 7,680.
+  // Nobody here knows which reader this is, so the second limit holds. A space costs one character as + and five as %20, so what may
+  // stand in an address as it is does.
+  var ON_GITHUB = 7680;
+  function brief(value) {
+    return encodeURIComponent(value).replace(/%20/g, '+').replace(/%(3A|2F|2C|40|3F)/g, function (c) { return decodeURIComponent(c); });
+  }
   function sendAll() {
     var text = wholeReview(), to = page.send, title = 'Review of “' + page.title + '”';
-    function part(name, value) { return name + '=' + encodeURIComponent(value); }
     if (/\/issues\/new\/?(\?|$)/.test(to)) {
-      var start = to + (to.indexOf('?') < 0 ? '?' : '&') + part('title', title) + '&';
-      to = start + part('body', text);
-      if (to.length > ON_GITHUB) {
-        to = start + part('body', 'The review is too long for this link, so it was copied. Paste it here, in place of this line.');
-        if (navigator.clipboard) navigator.clipboard.writeText(text).catch(function () {});
+      var start = to + (to.indexOf('?') < 0 ? '?' : '&') + 'title=' + brief(title) + '&body=', whole = start + brief(text);
+      if (encodeURIComponent(whole).length > ON_GITHUB) {
+        tooLong(text, start + brief('(Paste your review here, in place of this line.)'));
+        return;
       }
-    } else to += '#' + part('title', title) + '&' + part('review', text);
+      to = whole;
+    } else to += '#title=' + encodeURIComponent(title) + '&review=' + encodeURIComponent(text);
     var a = document.createElement('a');
     a.href = to; a.target = '_blank'; a.rel = 'noopener';
     a.click();
-    copiedAll = true;   // Clear appears
-    show();
+    sent();
+  }
+  function sent() { copiedAll = true; show(); }   // Clear appears
+  function tooLong(text, to) {   // the review is copied, and a window says to paste it, before anything opens
+    toClipboard(text, function () {
+      long.querySelector('a').href = to;
+      long.showModal();
+    });
   }
   function copyAll(button) {
-    var text = wholeReview();
-    function done() {
+    toClipboard(wholeReview(), function () {
       try { localStorage.setItem(COPIED, new Date().toISOString()); } catch (e) {}
       copiedAll = true;
       show();
       say(button, 'Copied ✓');
-    }
+    });
+  }
+  function toClipboard(text, done) {
     function byHand() {   // no clipboard here (a page inside another may have none): the old way, then the text itself
       area.value = text;
       box.showModal();
@@ -769,6 +783,14 @@ function review(root, host) {
     '<textarea rows="12" spellcheck="false" readonly></textarea><div class="bs-actions"><button class="bs-save">Close</button></div></form>';
   host.appendChild(box);
   var area = box.querySelector('textarea');
+  var long = document.createElement('dialog');
+  long.className = 'bs-sheet bs-long';
+  long.setAttribute('aria-label', 'A long review');
+  long.innerHTML = '<form method="dialog"><p class="bs-where">A long review</p>' +
+    '<p>Your review is too long to travel in a link to GitHub, so <b>it has been copied</b>. Open the new issue and paste it there, in place of the line you find.</p>' +
+    '<div class="bs-actions"><button>Not now</button><a class="bs-go" target="_blank" rel="noopener">Open the issue</a></div></form>';
+  host.appendChild(long);
+  long.querySelector('a').addEventListener('click', function () { long.close(); sent(); });
 
   // part: help
   // A small window says what the bar is for. It opens by itself the first time a review is opened in

@@ -16,7 +16,7 @@ Bubble Star runs on a page of any site, and a sign-in belongs to one site. If th
 ## Consequences
 
 - Bubble Star still makes no request, and *Export* stays.
-- A page can use GitHub's form with no server. An address there can hold about 8,000 characters, so a longer review has to be pasted. A server such as pan-pan does not have that limit, because it reads the part after the `#` in the browser.
+- A page can use GitHub's form with no server. A review of about 4,500 characters fits in the address. A longer one is copied, and a window asks the reader to paste it. (Measured on 31 December 2026: GitHub accepts 8,195 characters, but for a reader who is not signed in it forgets the text when the address, encoded once more, is longer than 7,680.) A server such as pan-pan does not have that limit, because it reads the part after the `#` in the browser.
 - The reader sees the text before it becomes public.
 - Bubble Star does not know whether the review was sent. It keeps the comments until the reader presses *Clear*, and the next export has them again.
 

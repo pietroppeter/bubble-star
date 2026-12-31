@@ -39,7 +39,7 @@ Press **Talk**, allow the microphone, and say what you think while you scroll. W
 2. Paste the text where the author reads it: an issue, an email, a chat. You can edit it there first.
 3. If you added screenshots, attach them too: the text only has their names. A press on a screenshot in your comment opens it, with a button to copy it.
 
-Some pages also have a button **Send**. It opens a new tab with your comments already in it, such as a new issue on GitHub. Read them once more there, and send them. An issue on GitHub is usually public, and has your account's name on it.
+Some pages also have a button **Send**. It opens a new tab with your comments already in it, such as a new issue on GitHub. Read them once more there, and send them. If they are too long for that, they are copied, and a small window asks you to paste them. An issue on GitHub is usually public, and has your account's name on it.
 
 After *Export* or *Send* a button **Clear** appears in the bar. It deletes your comments from the page, so you can start again.
 
