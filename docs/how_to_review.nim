@@ -39,13 +39,15 @@ Press **Talk**, allow the microphone, and say what you think while you scroll. W
 2. Paste the text where the author reads it: an issue, an email, a chat. You can edit it there first.
 3. If you added screenshots, attach them too: the text only has their names. A press on a screenshot in your comment opens it, with a button to copy it.
 
-After the export a button **Clear** appears in the bar. It deletes your comments from the page, so you can start again.
+Some pages also have a button **Send**. It opens a new tab with your comments already in it, such as a new issue on GitHub. Read them once more there, and send them. An issue on GitHub is usually public, and has your account's name on it.
+
+After *Export* or *Send* a button **Clear** appears in the bar. It deletes your comments from the page, so you can start again.
 
 ## Who can see what you write
 """
 
 nbNote """
-- **Your comments stay in your browser** until you paste them somewhere. Bubble Star sends them to nobody, and they are still there when you come back in the same browser.
+- **Your comments stay in your browser** until you paste them somewhere, or press *Send* on a page that has it. Bubble Star sends them to nobody by itself, and they are still there when you come back in the same browser.
 - **Your voice may leave your device.** The browser turns it into words, and to do that it may send the sound to its maker: Apple for Safari, Google for Chrome.
 """
 

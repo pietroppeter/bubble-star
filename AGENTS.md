@@ -17,7 +17,7 @@ Notes for coding agents, and people, that change this repository. Bubble Star is
 
 ## Tests
 
-- `npm test` checks that `bubble-star.js` is what `src/` gives, then runs three programs side by side in Chromium at a phone's size: `tests/bubble.mjs` (every button, and a stand-in for the voice), `tests/plain.mjs` (a page that has only the script tag, with styles that get in the way) and, once the pages are built, `tests/site.mjs`.
+- `npm test` checks that `bubble-star.js` is what `src/` gives, then runs four programs side by side in Chromium at a phone's size: `tests/bubble.mjs` (every button, and a stand-in for the voice), `tests/plain.mjs` (a page that has only the script tag, with styles that get in the way), `tests/send.mjs` (the button *Send*, with the two addresses answered on this computer) and, once the pages are built, `tests/site.mjs`.
 - The tests cannot hear a voice or show an iPhone's keyboard. Say so when a change touches them, and ask Pietro to try it.
 - Look at the pictures too: `node tests/bubble.mjs FOLDER` writes them. A wrong colour passes every test.
 
