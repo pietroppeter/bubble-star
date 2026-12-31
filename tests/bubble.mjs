@@ -42,7 +42,7 @@ await page.tap(bubble);
 assert.deepEqual(await icon(), [['rgb(255, 159, 128)', 'rgb(255, 159, 128)'], ['none', 'rgb(20, 32, 43)']], 'open, it is filled with the colour of the taps');
 await page.addStyleTag({ content: ':root { --bubble-star-open: rgb(1, 2, 3); --bubble-star-open-star: rgb(4, 5, 6); --bubble-star-open-line: rgb(7, 8, 9); }' });
 assert.deepEqual(await icon(), [['rgb(1, 2, 3)', 'rgb(7, 8, 9)'], ['none', 'rgb(4, 5, 6)']], 'or with the colours a site chooses');
-assert.ok(await page.isVisible('.bs-help'), 'the first time, a window says what this is'); await rest(200); await shot('0-help');
+assert.ok(await page.isVisible('.bs-help'), 'the first time, a window says what this is'); assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.bs-help .bs-name .bs-icon > *')).fill), 'rgb(1, 2, 3)', 'with the bubble, filled, beside its name'); await rest(200); await shot('0-help');
 await page.tap('.bs-help .bs-save'); assert.equal(await page.isVisible('.bs-help'), false);
 assert.ok(await page.isVisible(does('add'))); await shot('1-open');
 await page.tap(does('help')); assert.ok(await page.isVisible('.bs-help')); assert.match(await page.getAttribute('.bs-help a', 'href'), /how-to-review/); await page.tap('.bs-help .bs-save');
