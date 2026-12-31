@@ -1,0 +1,75 @@
+name: CI
+
+# Tests the library, builds the pages and, on main, publishes them to GitHub Pages (Settings > Pages > Source: GitHub Actions).
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  site:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the whole history: a page's revision is the commits that changed it
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: jiro4989/setup-nim-action@v2
+        with:
+          nim-version: 2.4.4
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/cache@v4
+        with:
+          path: deps
+          key: deps-${{ hashFiles('deps.lock') }}
+      - run: sh tools/setup.sh
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Build the pages
+        run: nim r -d:nimibQuiet docs/all.nim && nim r -d:nimibQuiet tests/nimib_page.nim
+      - name: Tests
+        run: npm test
+      - name: Links, and no colours or HTML in the pages
+        run: |
+          nim r -d:ssl tools/links.nim
+          nim r tools/drift.nim --fail --allow:docs/theme.nim --allow:docs/blocks.nim docs/
+      - name: Assemble the site
+        run: |
+          mkdir _site
+          (cd docs && find . \( -name '*.html' -o -name 'bubble-star.js' \) | tar -c -T - | tar -x -C ../_site)
+          cp -r docs/assets _site/assets
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: site
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: true
+    steps:
+      # an older run could finish last: only the run of main's newest commit deploys
+      - name: Still the newest commit of main
+        id: newest
+        run: |
+          head=$(git ls-remote "https://github.com/${{ github.repository }}" refs/heads/main | cut -f1)
+          if [ "$head" = "${{ github.sha }}" ]; then echo "deploy=true" >> "$GITHUB_OUTPUT"; else echo "deploy=false" >> "$GITHUB_OUTPUT"; fi
+      - id: deployment
+        if: steps.newest.outputs.deploy == 'true'
+        uses: actions/deploy-pages@v4

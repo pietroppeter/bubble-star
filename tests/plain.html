@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- A page that knows nothing of Bubble Star but its script tag, and whose own styles are as unhelpful as a page's can be. -->
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A plain page</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: content-box; }
+  body { position: relative; margin: 30px auto; max-width: 40rem; padding: 0 20px; font: 18px/1.6 Georgia, serif; text-transform: none; }
+  button { all: unset; background: red; width: 100%; font-size: 40px; text-transform: uppercase; }
+  div { border: 3px dotted green; letter-spacing: 3px; } dialog { display: none; } span, b { color: orange; } p { margin: 1em 0; } h2 { margin: 1.5em 0 .5em; }
+  mark { background: black; color: black; font-size: 3em; }
+</style>
+</head>
+<body>
+<h1>A plain page</h1>
+<p>This page has no main element, no settings and no button for the review. It only loads the script, as any page on the web could.</p>
+<p>A second paragraph, long enough to be read twice and to be commented on: it goes on for a while, and then it stops, as paragraphs do.</p>
+<p>A third paragraph with <a href="https://example.com/">a link to somewhere</a> in it, so that a tap while talking has something to point at and not follow.</p>
+<h2 id="first">The first section</h2>
+<p>Words under the first section. They are here so that a comment can say which section it is in, and an export can say it too.</p>
+<div style="height: 60vh"></div>
+<h2 id="second">The second section</h2>
+<p>Words under the second section, far enough down the page that somebody has to scroll to reach them, on a phone and on a laptop.</p>
+<p><a href="https://example.com/more">Another link</a> and <button type="button">a button of the page</button></p>
+<div style="height: 120vh"></div>
+<p>The end.</p>
+<script src="../bubble-star.js" defer></script>
+</body>
+</html>

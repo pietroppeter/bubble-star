@@ -1,0 +1,104 @@
+/* The styles of Bubble Star. What it draws is inside #bubble-star, where nothing of the page's own styles
+   gets in: the element starts from nothing, and each thing in it from the browser's own styles.
+   A page can set the colours and the font, on :root or on body:
+   --bubble-star-paper, --bubble-star-ink, --bubble-star-accent (what is marked), --bubble-star-tap (the squares),
+   --bubble-star-warning, --bubble-star-font */
+#bubble-star, mark.bs-mark {
+  --bs-paper: var(--bubble-star-paper, #fffdf8); --bs-ink: var(--bubble-star-ink, #1f1f1f); --bs-accent: var(--bubble-star-accent, #f2b632);
+  --bs-tap: var(--bubble-star-tap, #a0309a); --bs-warning: var(--bubble-star-warning, #d9a91e);
+  --bs-font: var(--bubble-star-font, system-ui, sans-serif); --bs-mono: ui-monospace, monospace;
+  --bs-line: color-mix(in srgb, var(--bs-ink) 25%, var(--bs-paper)); --bs-muted: color-mix(in srgb, var(--bs-ink) 65%, var(--bs-paper)); }
+#bubble-star { all: initial; position: absolute; z-index: 2147483000; left: 0; top: 0; width: 0; height: 0; color: var(--bs-ink); font: 400 16px/1.45 var(--bs-font); }
+#bubble-star :not(svg, svg *) { all: revert; box-sizing: border-box; }
+#bubble-star [contenteditable] { -webkit-user-modify: read-write; }   /* what `revert` takes from it in Chrome and Safari */
+#bubble-star :not(svg *)[hidden] { display: none !important; }
+#bubble-star .bs-bubble { position: fixed; z-index: 45; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; padding: 0;
+  color: var(--bs-ink); background: var(--bs-paper); border: 1px solid var(--bs-ink); cursor: pointer; touch-action: none; }
+.bs-line { font-size: .92rem; }
+mark.bs-mark { all: unset; background: color-mix(in srgb, var(--bs-accent) 32%, transparent); color: inherit; box-shadow: 0 2px 0 var(--bs-accent); cursor: pointer; }
+mark.bs-mark.bs-current { background: color-mix(in srgb, var(--bs-accent) 62%, transparent); }
+/* the bar: placed by the script; a drag anywhere on it moves it */
+#bubble-star .bs-bar { position: fixed; z-index: 50; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; width: max-content;
+  max-width: calc(100vw - 20px); background: var(--bs-paper); border: 1px solid var(--bs-ink); font: 400 15px/1.2 var(--bs-font); touch-action: none; cursor: grab;
+  -webkit-user-select: none; user-select: none; }
+#bubble-star .bs-bar button { font: inherit; color: var(--bs-ink); background: transparent; border: 0; border-radius: 0; min-height: 44px; min-width: 44px;
+  padding: 0 .65rem; cursor: pointer; white-space: nowrap; touch-action: none; }
+#bubble-star .bs-bar button[data-do="mode"] { font-size: 1.2rem; padding: 0; }
+#bubble-star .bs-bar .bs-clear { color: var(--bs-tap); }
+#bubble-star .bs-bar .bs-count { color: var(--bs-ink); font-weight: 700; }
+#bubble-star .bs-sheet button { font: inherit; color: var(--bs-ink); background: var(--bs-paper); border: 1px solid var(--bs-line);
+  border-radius: 0; min-height: 44px; min-width: 44px; padding: 0 .7rem; cursor: pointer; white-space: nowrap; }
+#bubble-star .bs-sheet .bs-save { background: var(--bs-ink); color: var(--bs-paper); border-color: var(--bs-ink); font-weight: 700; }
+#bubble-star .bs-bar .bs-add.bs-selected { background: var(--bs-accent); color: var(--bs-ink); font-weight: 700; }
+#bubble-star dialog.bs-sheet { width: 100%; max-width: 40rem; margin: 0 auto auto; padding: 1rem max(1rem, env(safe-area-inset-right, 0px)) 1rem max(1rem, env(safe-area-inset-left, 0px));
+  border: 0; border-bottom: 1px solid var(--bs-ink); background: var(--bs-paper); color: var(--bs-ink); font: 400 16px/1.45 var(--bs-font);
+  max-height: 90vh; overflow-y: auto; }
+#bubble-star dialog.bs-sheet::backdrop { background: color-mix(in oklab, var(--bs-ink) 30%, transparent); }
+#bubble-star .bs-sheet .bs-where { margin: 0 0 .4rem; font-weight: 700; }
+#bubble-star .bs-sheet textarea { display: block; width: 100%; margin-top: .2rem; font: 16px/1.4 var(--bs-font); color: var(--bs-ink);
+  background: var(--bs-paper); border: 1px solid var(--bs-line); border-radius: 0; padding: .5rem; }
+#bubble-star .bs-export textarea { font: 16px/1.45 var(--bs-mono); white-space: pre-wrap; }   /* 16px: a phone zooms on smaller fields */
+#bubble-star .bs-sheet .bs-actions { display: flex; flex-wrap: wrap; gap: .4rem; justify-content: flex-end; }
+/* the comment's box: small, not modal, so the bar and the page stay in reach; dragged by its head */
+#bubble-star .bs-panel { position: fixed; z-index: 60; width: min(30rem, calc(100vw - 20px)); background: var(--bs-paper); border: 1px solid var(--bs-ink);
+  color: var(--bs-ink); font: 400 16px/1.45 var(--bs-font); }
+#bubble-star .bs-panel[hidden] { display: none; }
+#bubble-star .bs-head { display: flex; align-items: center; min-height: 40px; font-size: .9rem; touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; }
+#bubble-star .bs-head button { min-width: 40px; min-height: 40px; padding: 0 .6rem; font: inherit; color: var(--bs-ink); background: transparent; border: 0; cursor: pointer; touch-action: none; }
+#bubble-star .bs-head [data-do="prev"], #bubble-star .bs-head [data-do="next"] { font-size: 1.3rem; }
+#bubble-star .bs-head button:disabled { color: var(--bs-line); cursor: default; }
+#bubble-star .bs-head .bs-which, #bubble-star .bs-head .bs-whole { color: var(--bs-muted); white-space: nowrap; }
+#bubble-star .bs-head .bs-whole { margin-left: .4rem; }
+#bubble-star .bs-head .bs-danger { margin-left: auto; color: var(--bs-tap); }
+#bubble-star .bs-head [data-do="done"] { font-weight: 700; }
+#bubble-star .bs-panel .bs-note { border-width: 1px 0 0; min-height: 3.4rem; }
+#bubble-star .bs-panel .bs-note:focus { outline: 0; box-shadow: inset 3px 0 0 var(--bs-accent); }
+#bubble-star .bs-panel .bs-thumbs { padding: .5rem; }
+/* a screenshot, as large as the screen allows */
+#bubble-star dialog.bs-zoom { width: 100vw; height: 100vh; max-width: 100vw; max-height: 100vh; margin: 0; padding: 0; border: 0; background: transparent; }
+#bubble-star dialog.bs-zoom[open] { display: flex; align-items: center; justify-content: center; }
+#bubble-star dialog.bs-zoom::backdrop { background: color-mix(in oklab, var(--bs-ink) 88%, transparent); }
+#bubble-star dialog.bs-zoom .bs-copy-image { top: auto; right: auto; bottom: max(1rem, env(safe-area-inset-bottom, 0px)); padding: 0 1rem; font: 400 16px/1.2 var(--bs-font); }
+#bubble-star dialog.bs-zoom .bs-copy-image[hidden] { display: none; }
+#bubble-star dialog.bs-zoom img { max-width: 100%; max-height: 100%; object-fit: contain; }
+#bubble-star dialog.bs-zoom button { position: fixed; top: max(.5rem, env(safe-area-inset-top, 0px)); right: .5rem; min-width: 44px; min-height: 44px;
+  font-size: 1.5rem; color: var(--bs-ink); background: var(--bs-paper); border: 1px solid var(--bs-line); border-radius: 0; }
+#bubble-star .bs-thumb img { cursor: zoom-in; }
+#bubble-star dialog.bs-sheet[open] { animation: bs-down .2s ease-out; }
+@keyframes bs-down { from { transform: translateY(-100%); } }
+/* the note: an editable box, so a phone offers to paste a screenshot in it */
+#bubble-star .bs-note { min-height: 3.2rem; max-height: 9rem; overflow-y: auto; padding: .5rem; font: 16px/1.4 var(--bs-font);
+  background: var(--bs-paper); border: 1px solid var(--bs-line); white-space: pre-wrap; overflow-wrap: anywhere; }
+#bubble-star .bs-note:empty::before { content: attr(data-placeholder); color: var(--bs-muted); }
+#bubble-star .bs-note:focus { outline: 2px solid var(--bs-accent); outline-offset: -1px; }
+#bubble-star .bs-thumbs[hidden] { display: none; }
+#bubble-star .bs-thumbs { display: flex; flex-wrap: wrap; gap: .5rem; }
+#bubble-star .bs-thumb { position: relative; }
+#bubble-star .bs-thumb img { display: block; height: 4.5rem; width: auto; border: 1px solid var(--bs-line); }
+#bubble-star .bs-thumb button { position: absolute; top: 0; right: 0; min-height: 32px; min-width: 32px; padding: 0; font-size: 1.1rem; }
+/* Talk (talk.js): the bar shows the last words heard, the language and Stop; a tap leaves a square one can see
+   through, with its number; a tap on it takes the tap back, a drag moves it */
+#bubble-star .bs-bar [hidden], #bubble-star .bs-bar:not(.bs-talking) .bs-heard, #bubble-star .bs-bar:not(.bs-talking) .bs-while { display: none; }
+#bubble-star .bs-bar.bs-talking > :not(.bs-heard):not(.bs-while):not([data-do="talk"]) { display: none; }
+#bubble-star .bs-bar.bs-talking { width: min(22rem, calc(100vw - 20px)); flex-wrap: nowrap; }
+#bubble-star .bs-bar .bs-heard { flex: 1; padding: .4rem 0 .4rem .7rem; line-height: 1.3; }
+#bubble-star .bs-bar.bs-deaf { border-width: 3px; border-color: var(--bs-warning); }
+#bubble-star .bs-bar.bs-deaf .bs-heard { font-weight: 700; }
+#bubble-star .bs-bar .bs-ask { font-weight: 700; border-right: 1px solid var(--bs-line); }
+#bubble-star dialog.bs-help { width: min(26rem, calc(100vw - 2rem)); margin: auto; border: 1px solid var(--bs-ink); }
+#bubble-star dialog.bs-help p, #bubble-star dialog.bs-help ul { margin: 0 0 .8rem; }
+#bubble-star dialog.bs-help ul { padding-left: 1.2rem; }
+#bubble-star dialog.bs-help a { color: var(--bs-ink); }
+#bubble-star dialog.bs-help li { margin: 0 0 .4rem; }
+#bubble-star dialog.bs-help .bs-actions { align-items: center; justify-content: space-between; }
+#bubble-star .bs-bar .bs-stop { background: var(--bs-ink); color: var(--bs-paper); font-weight: 700; }
+html.bs-pointing body { touch-action: manipulation; }
+#bubble-star .bs-dot { --tap: var(--bs-tap); position: absolute; z-index: 40; width: 44px; height: 44px; margin: -22px 0 0 -22px;
+  cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  border: 2px solid color-mix(in oklab, var(--tap) 60%, transparent); background: color-mix(in oklab, var(--tap) 14%, transparent); }
+#bubble-star .bs-dot b { position: absolute; right: 0; top: 0; padding: 2px 3px; color: var(--tap); font: 700 11px/1 var(--bs-font); }
+#bubble-star .bs-dot.bs-over { pointer-events: none; }
+html:not(.bs-on) #bubble-star .bs-dot { display: none; }
+html:not(.bs-pointing) #bubble-star .bs-dot, html:not(.bs-pointing) #bubble-star .bs-dot b { pointer-events: none; }   /* after Stop they only show what was tapped */
+#bubble-star .bs-dot.bs-over b { pointer-events: auto; }
+#bubble-star .bs-dot.bs-over b::after { content: ""; position: absolute; right: -14px; top: -14px; width: 36px; height: 36px; }   /* room for a finger */

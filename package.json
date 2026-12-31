@@ -1,0 +1,15 @@
+{
+  "name": "bubble-star",
+  "version": "0.1.0",
+  "description": "Comment on any web page, by writing or by talking, and copy the review as Markdown",
+  "license": "MIT",
+  "author": "Pietro Peterlongo",
+  "repository": "github:pietroppeter/bubble-star",
+  "main": "bubble-star.js",
+  "files": ["bubble-star.js"],
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node tools/build.mjs --check && node tests/run.mjs"
+  },
+  "devDependencies": { "playwright": "1.63.0" }
+}

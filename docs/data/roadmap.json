@@ -1,0 +1,34 @@
+{
+  "about": "The steps of Bubble Star, in order, and the ideas that have no step yet. Shown by docs/roadmap.nim. A thread claims a step by writing its title in `owner` and `started` in `status`.",
+  "steps": [
+    { "id": "library", "title": "A library of its own", "status": "started", "owner": "Build Bubble Star for any page", "post": "a-star-of-its-own",
+      "what": "The review mode of narry becomes one JavaScript file that works on any page, with its tests, one line of Nim for nimib, and this site.",
+      "done_when": "The repository is public, its site is online, and a page elsewhere loads the script from it." },
+    { "id": "iphone", "title": "Try it on an iPhone", "status": "planned",
+      "what": "The tests run in Chromium with a stand-in for the voice. A real voice, the keyboard and a pasted screenshot can only be tried by hand, in Safari.",
+      "done_when": "Pietro has commented, talked and exported on this site from an iPhone, and what he found is corrected." },
+    { "id": "latest", "title": "Take in the last changes from narry", "status": "planned",
+      "what": "The code was copied from narry's pull request 459 at commit 919c291, before it was merged. What changes there until the merge is copied here by hand.",
+      "done_when": "The files of the merged pull request have no change that Bubble Star lacks." },
+    { "id": "release", "title": "Version 0.1.0", "status": "planned",
+      "what": "A tag, so that a site can name the version it uses. Pietro says when.",
+      "done_when": "v0.1.0 is a release on GitHub." },
+    { "id": "narry", "title": "narry uses it", "status": "planned",
+      "what": "narry's pages load Bubble Star and drop their own review.js, talk.js and review.nim. Comments that a reader wrote with the old review mode and never exported do not come along, so they are to be exported first.",
+      "done_when": "narry's site has no copy of the review mode, and its test passes with Bubble Star." },
+    { "id": "claude-artifacts", "title": "claude-artifacts uses it", "status": "planned",
+      "what": "The pages there are made in many ways, so this is the first real test of one script tag for any page.",
+      "done_when": "Every page there has the bubble, and shared/review is gone." },
+    { "id": "others", "title": "tabelline, nimaki and gleam-in-nim use it", "status": "planned",
+      "what": "Each has an older copy of the review mode, without Talk.",
+      "done_when": "None of the three has a copy of its own." }
+  ],
+  "ideas": [
+    { "title": "Send a review from the page", "from": "Pietro", "on": "31 Dec 2026",
+      "what": "A page could name a [pantelegrafo](https://github.com/pietroppeter/pantelegrafo) server. The bar would then have a button *Send*, and the author's answers could come back to the page. It stays optional: without a server, Bubble Star copies the review as it does today." },
+    { "title": "The bar in the reader's language", "from": "Claude", "on": "31 Dec 2026",
+      "what": "The words of the bar and of its window are English only, also on a page in Italian." },
+    { "title": "Delete one talk", "from": "Claude", "on": "31 Dec 2026",
+      "what": "A comment can be deleted alone, a talk cannot: *Clear* deletes everything." }
+  ]
+}

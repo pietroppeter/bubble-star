@@ -1,0 +1,59 @@
+## How a review works, docs/how-to-review/index.html: for a reader. The ? window of Bubble Star links here from any site, unless its page names
+## another, so this page speaks of no site in particular. Kept up to date. After narry's docs/reviewing.nim.
+import nimib
+import blocks
+
+nbInit
+nb.usePage("how-to-review", "How a review works", "How to comment on a page that has Bubble Star, by writing or by talking, and how to send your comments.")
+
+nbTitle "How a review works", """
+A page with a speech bubble with a star lets you comment on it while you read, by writing or by talking. Then you copy all your comments with one press and send them to the author.
+"""
+nbToc
+
+nbText: """
+You don't need to know the subject well to help. An author wants to hear that a sentence is hard to follow, that a picture does not work on your phone, or that a step is missing. You can try everything on this page.
+
+## Comment in writing
+
+1. Press the **bubble with a star**. A small bar appears. The first time, a window says what the bar is for, and later the **?** opens that window again.
+2. Select the words you want to comment on, and press **Comment ✓** in the bar.
+3. Write what should change, and why, and press **Done**.
+
+Without a selection the button says **Note**, and the comment is about the whole page. You can paste a screenshot into a comment. Press the number in the bar, or words you have marked, to open a comment again and change it or delete it.
+
+## Comment by talking
+
+Press **Talk**, allow the microphone, and say what you think while you scroll. When you say *this picture* or *this number*, tap it. The page writes down your words, which section was on the screen, and what you tapped.
+
+- Each tap leaves a square with a number. Tap the square to remove it, or drag it to the right place.
+- If the page offers more than one language, two letters beside *Stop*, such as EN, show the one you are expected to speak. Press them to change it.
+- Press **Stop** for a pause, and **Talk** to go on, as often as you like.
+- **Look at the bar when you begin: it shows your words as you say them.** On an iPhone the microphone sometimes hears nothing. The page then tries again by itself, and the bar gets a thick yellow border and says that no words are coming. Press *Stop*, then *Talk*. If that does not help, reload the page: what you said and tapped is kept.
+
+*Talk* needs a browser that can turn speech into text, such as Safari or Chrome. Any other browser tells you so when you press the button.
+
+## Send it
+
+1. Press **Export**. Everything you wrote and said on the page is copied as one text.
+2. Paste the text where the author reads it: an issue, an email, a chat. You can edit it there first.
+3. If you added screenshots, attach them too: the text only has their names. A press on a screenshot in your comment opens it, with a button to copy it.
+
+After the export a button **Clear** appears in the bar. It deletes your comments from the page, so you can start again.
+
+## Who can see what you write
+"""
+
+nbNote """
+- **Your comments stay in your browser** until you paste them somewhere. Bubble Star sends them to nobody, and they are still there when you come back in the same browser.
+- **Your voice may leave your device.** The browser turns it into words, and to do that it may send the sound to its maker: Apple for Safari, Google for Chrome.
+"""
+
+nbText: """
+## If you review often
+
+The bar and the comment's box can be dragged to another place, and they stay there on the next page of the same site.
+
+A link that ends in `?review` opens the page with the review already open, such as [this page](?review).
+"""
+nbSave
