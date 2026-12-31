@@ -11,6 +11,7 @@ const look = """
   --sheet: light-dark(#ffffff, #211e30); --line: color-mix(in srgb, var(--ink) 20%, var(--paper)); --quiet: color-mix(in srgb, var(--ink) 70%, var(--paper));
   --green: light-dark(#2d7a4f, #7fcf9b);
   --bubble-star-paper: var(--sheet); --bubble-star-ink: var(--ink); --bubble-star-accent: var(--star); --bubble-star-tap: var(--violet);
+  --bubble-star-open: var(--star); --bubble-star-open-star: #201c33; --bubble-star-open-line: var(--ink);
   --bubble-star-font: Atkinson, system-ui, sans-serif; }
 * { box-sizing: border-box; }
 html { scroll-padding-top: 64px; -webkit-text-size-adjust: 100%; }
@@ -20,7 +21,6 @@ header { position: sticky; top: 0; z-index: 10; display: flex; align-items: cent
 header a, header span { font-family: Bricolage, sans-serif; font-weight: 700; color: var(--ink); text-decoration: none; }
 header .part { font-weight: 400; color: var(--quiet); flex: 1; }
 header button { width: 44px; height: 44px; margin-right: -10px; padding: 0; display: grid; place-items: center; color: var(--ink); background: none; border: 0; cursor: pointer; }
-header button[aria-pressed="true"] { background: var(--star); color: #201c33; }
 h1, h2, h3 { font-family: Bricolage, sans-serif; line-height: 1.2; text-wrap: balance; }
 h1 { font-size: 2.4rem; margin: 2.2rem 0 .6rem; } h2 { font-size: 1.55rem; margin: 2.6rem 0 .6rem; } h3 { font-size: 1.15rem; margin: 1.8rem 0 .4rem; }
 h2 a.here, h3 a.here { margin-left: .4em; color: var(--quiet); text-decoration: none; font-weight: 400; font-size: .8em; } a.here::before { content: "#"; }

@@ -2,7 +2,7 @@
    gets in: the element starts from nothing, and each thing in it from the browser's own styles.
    A page can set the colours and the font, on :root or on body:
    --bubble-star-paper, --bubble-star-ink, --bubble-star-accent (what is marked), --bubble-star-tap (the squares),
-   --bubble-star-warning, --bubble-star-font */
+   --bubble-star-warning, --bubble-star-font, and those of the open bubble, below */
 #bubble-star, mark.bs-mark {
   --bs-paper: var(--bubble-star-paper, #fffdf8); --bs-ink: var(--bubble-star-ink, #1f1f1f); --bs-accent: var(--bubble-star-accent, #f2b632);
   --bs-tap: var(--bubble-star-tap, #a0309a); --bs-warning: var(--bubble-star-warning, #d9a91e);
@@ -15,6 +15,10 @@
 #bubble-star .bs-bubble { position: fixed; z-index: 45; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; padding: 0;
   color: var(--bs-ink); background: var(--bs-paper); border: 1px solid var(--bs-ink); cursor: pointer; touch-action: none; }
 .bs-line { font-size: .92rem; }
+/* The bubble in the page's own button has the colour of the button's text, as the icons beside it. While the review is open
+   it is filled: --bubble-star-open (the inside), --bubble-star-open-star, --bubble-star-open-line (the outline, as the inside when not set) */
+[data-bubble-star][aria-pressed="true"] .bs-icon :first-child { fill: var(--bubble-star-open, var(--bubble-star-tap, #a0309a)); stroke: var(--bubble-star-open-line, var(--bubble-star-open, var(--bubble-star-tap, #a0309a))); }
+[data-bubble-star][aria-pressed="true"] .bs-icon :last-child { stroke: var(--bubble-star-open-star, var(--bubble-star-paper, #fffdf8)); }
 mark.bs-mark { all: unset; background: color-mix(in srgb, var(--bs-accent) 32%, transparent); color: inherit; box-shadow: 0 2px 0 var(--bs-accent); cursor: pointer; }
 mark.bs-mark.bs-current { background: color-mix(in srgb, var(--bs-accent) 62%, transparent); }
 /* the bar: placed by the script; a drag anywhere on it moves it */

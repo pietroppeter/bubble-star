@@ -52,6 +52,7 @@ Settings are attributes of the script tag:
 | `data-page` | the name the comments are kept under in the browser | the path of the page |
 | `data-root` | a CSS selector for the element that holds the text | `main`, or the whole body |
 | `data-talk-languages` | the languages a reader can speak, the default first: `en-US it-IT` | `en-US` |
+| `data-old-page` | for a page that had `nimib-review`, the review mode before Bubble Star: the name its comments were kept under, so that they come along | nothing is looked for |
 | `data-help` | the page that the help window links to (the **?** in the bar opens it); write `none` for no link | [How a review works](../how-to-review/) |
 | `data-button` | write `none` for no floating bubble; your own button and `?review` still open the review | the bubble floats, unless the page has its own button |
 
@@ -76,6 +77,16 @@ Bubble Star takes its colours from six CSS variables, when the page sets them:
 }
 ```
 
+The bubble in your own button has the colour of the button's text, so it looks like the other icons of your header. While a review is open, the bubble is filled with the colour of the taps. Three more variables change that:
+
+```css
+:root {
+  --bubble-star-open: #8e3a93;       /* the inside of the open bubble */
+  --bubble-star-open-star: #ffffff;  /* its star */
+  --bubble-star-open-line: #0e6e9e;  /* its outline: the colour of the inside, when not set */
+}
+```
+
 The page's other styles do not change the bar and its windows. The exceptions are styles marked `!important`, and rules that name an `id` of the `body` or `html` element.
 
 ## On a nimib page
@@ -92,7 +103,7 @@ nbSave
 
 `bubble_star.nim` is in the same repository. Install it with `nimble install https://github.com/pietroppeter/bubble-star`, or put a clone on the path. `nbBubbleStar` reads the notebook's file, its revision and its commit from git when the page is built. The revision is the number of commits that changed the notebook.
 
-`nbBubbleStar()` writes the whole script into the HTML, so the page works as a single file. For a site with many pages, `nbBubbleStar(tsrc = "../bubble-star.js")` loads a shared copy instead. The other arguments are settings of the table above with a `t` in front, as nimib writes the arguments of its blocks: `tlibrary` is `data-library`, and `ttalkLanguages` is `data-talk-languages`. The others are `thelp`, `tpage`, `ttitle`, `troot` and `tbutton`.
+`nbBubbleStar()` writes the whole script into the HTML, so the page works as a single file. For a site with many pages, `nbBubbleStar(tsrc = "../bubble-star.js")` loads a shared copy instead. The other arguments are settings of the table above with a `t` in front, as nimib writes the arguments of its blocks: `tlibrary` is `data-library`, and `ttalkLanguages` is `data-talk-languages`. The others are `thelp`, `tpage`, `ttitle`, `troot`, `tbutton` and `toldPage`.
 
 ## Where it works
 

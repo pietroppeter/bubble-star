@@ -44,7 +44,7 @@ func attributes(pairs: openArray[(string, string)]): string =
     if value.len > 0:
       result.add &" data-{name}=\"" & value.multiReplace(("&", "&amp;"), ("\"", "&quot;"), ("<", "&lt;"), (">", "&gt;")) & "\""
 
-proc bubbleStarTag*(file: string, src = "", page = "", title = "", library = "", help = "", talkLanguages = "", button = "", root = ""): string =
+proc bubbleStarTag*(file: string, src = "", page = "", title = "", library = "", help = "", talkLanguages = "", button = "", root = "", oldPage = ""): string =
   ## The script tag for the page made from the notebook `file`: what `nbBubbleStar` adds.
   let top = repoRoot(file)
   let source = if top.len > 0: file.relativePath(top).replace('\\', '/') else: file.extractFilename
@@ -54,11 +54,11 @@ proc bubbleStarTag*(file: string, src = "", page = "", title = "", library = "",
             else: (if repo.len > 0: repo.dup(removeSuffix(".git")) elif top.len > 0: top.extractFilename else: "") & "/" & source
   let r = revision(file)
   let settings = attributes({"page": key, "title": title, "source": source, "version": r.number, "commit": r.commit, "updated": r.updated,
-                             "library": library, "help": help, "talk-languages": talkLanguages, "button": button, "root": root})
+                             "library": library, "help": help, "talk-languages": talkLanguages, "button": button, "root": root, "old-page": oldPage})
   if src.len > 0: &"<script src=\"{src}\"{settings} defer></script>"
   else: &"<script{settings}>\n{bubbleStarJs}</script>"
 
-template nbBubbleStar*(tsrc = "", tpage = "", ttitle = "", tlibrary = "", thelp = "", ttalkLanguages = "", tbutton = "", troot = "") =
+template nbBubbleStar*(tsrc = "", tpage = "", ttitle = "", tlibrary = "", thelp = "", ttalkLanguages = "", tbutton = "", troot = "", toldPage = "") =
   ## Bubble Star on this page. Every argument can be left out, and says what the attribute of the same name says (the page *Use it*):
   ## `tsrc` is the address of a shared copy of the script, `tpage` keeps the comments' key when the notebook is renamed.
-  nbRawHtml bubbleStarTag(nb.doc.thisFile.string, tsrc, tpage, ttitle, tlibrary, thelp, ttalkLanguages, tbutton, troot)
+  nbRawHtml bubbleStarTag(nb.doc.thisFile.string, tsrc, tpage, ttitle, tlibrary, thelp, ttalkLanguages, tbutton, troot, toldPage)

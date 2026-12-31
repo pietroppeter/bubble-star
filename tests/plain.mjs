@@ -73,5 +73,23 @@ const other = await (await browser.newContext()).newPage();
 await other.route('http://page.test/**', r => r.request().url().includes('bubble-star.js') ? r.fulfill({ path: here + '/../bubble-star.js' }) : r.fulfill({ contentType: 'text/html', body: none }));
 await other.goto('http://page.test/a/'); await other.waitForSelector('#bubble-star', { state: 'attached' }); assert.equal(await other.isVisible('.bs-bubble'), false);
 await other.goto('http://page.test/a/?review'); await other.waitForSelector('.bs-bar'); assert.ok(await other.isVisible('.bs-bar'));
+
+// a site that had nimib-review: what a reader left there comes along, once, and stays where it was; what was copied before is not copied again
+const moved = await (await browser.newContext({ ...devices['iPhone 13'], permissions: ['clipboard-read', 'clipboard-write'] })).newPage();
+const later = readFileSync(here + '/plain.html', 'utf8').replace('defer>', 'data-page="site/a.nim" data-version="3" data-old-page="docs/a.nim" defer>');
+await moved.route('https://page.test/**', r => r.request().url().includes('bubble-star.js') ? r.fulfill({ path: here + '/../bubble-star.js' }) : r.fulfill({ contentType: 'text/html', body: r.request().url().includes('empty') ? '' : later }));
+await moved.goto('https://page.test/empty');
+await moved.evaluate(() => {
+  const note = (id, text, at) => ({ id, quote: '', prefix: '', suffix: '', section: null, text, at });
+  localStorage.setItem('nimib-review:docs/a.nim@v3', JSON.stringify([note('1', 'On this revision.', '2026-12-30T10:00:00Z')]));
+  localStorage.setItem('nimib-review:docs/a.nim@v2', JSON.stringify([note('2', 'Copied before.', '2026-12-28T10:00:00Z'), note('3', 'Never copied.', '2026-12-29T10:00:00Z')]));
+  localStorage.setItem('nimib-review-copied:docs/a.nim', '2026-12-28T12:00:00Z');
+  localStorage.setItem('nimib-review:docs/b.nim@v3', JSON.stringify([note('4', 'Of another page.', '2026-12-30T10:00:00Z')]));
+});
+await moved.goto('https://page.test/a/?review'); await moved.tap('.bs-help .bs-save'); assert.equal(await moved.textContent(does('next')), '1');
+await moved.tap(does('export')); await moved.waitForTimeout(100); const brought = await moved.evaluate(() => navigator.clipboard.readText());
+assert.match(brought, /comments: 2\n/, brought); assert.match(brought, /On this revision\./); assert.match(brought, /From page revision 2\.\n\nNever copied\./); assert.doesNotMatch(brought, /Copied before|another page/);
+await moved.tap(does('clear')); await moved.tap(does('clear')); await moved.reload(); assert.equal(await moved.isVisible(does('next')), false, 'it comes along once');
+assert.equal(await moved.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('nimib-review:')).length), 3, 'the old ones are where they were');
 assert.deepEqual(errors, []);
 await browser.close(); console.log('plain: all passed');
