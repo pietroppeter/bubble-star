@@ -95,6 +95,7 @@ mark.bs-mark.bs-current { background: color-mix(in srgb, var(--bs-accent) 62%, t
 #bubble-star dialog.bs-help ul { padding-left: 1.2rem; }
 #bubble-star dialog.bs-help a { color: var(--bs-ink); }
 #bubble-star dialog.bs-help li { margin: 0 0 .4rem; }
+#bubble-star dialog.bs-help .bs-go { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .9rem; background: var(--bs-ink); color: var(--bs-paper); font-weight: 700; text-decoration: none; }
 #bubble-star dialog.bs-help .bs-actions { align-items: center; justify-content: space-between; }
 #bubble-star .bs-bar .bs-stop { background: var(--bs-ink); color: var(--bs-paper); font-weight: 700; }
 html.bs-pointing body { touch-action: manipulation; }

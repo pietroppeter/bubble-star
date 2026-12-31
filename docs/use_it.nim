@@ -71,7 +71,7 @@ Without this setting, a reader copies the review with *Export* and pastes it whe
 <script src="bubble-star.js" data-send="https://github.com/OWNER/REPOSITORY/issues/new" defer></script>
 ```
 
-- **A new issue on GitHub**, as above. The reader signs in to GitHub, sees the title and the text filled in, and submits the issue under their own name. You need no server. An address can hold about 8,000 characters, so a longer review is copied instead, and the issue asks the reader to paste it.
+- **A new issue on GitHub**, as above. The reader signs in to GitHub, sees the title and the text filled in, and submits the issue under their own name. You need no server. GitHub accepts a limited length: a review of about 4,500 characters still fits in the link. A longer one is copied, and a window tells the reader to paste it in the issue.
 - **A server of yours.** For any other address, the title and the text come after the `#`, as `#title=…&review=…`. A browser does not send that part to the server: a script of the page there reads it, shows it to the reader, and sends it when the reader says so. [pan-pan](https://github.com/pietroppeter/pantelegrafo) is meant to have such a page. It does not have one yet.
 
 Bubble Star is not told whether the reader sent the review in the end. So the comments stay on the page, and *Clear* appears in the bar.

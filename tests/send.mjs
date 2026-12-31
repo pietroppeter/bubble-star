@@ -27,7 +27,13 @@ async function review(send, words, name) {   // comments on the page and presses
   await page.tap(does('add')); await page.keyboard.insertText(words); await page.tap('.bs-head [data-do="done"]');
   if (!send) { assert.equal(await page.locator(does('send')).count(), 0, 'no address, no button'); await context.close(); return; }
   if (shots) await page.screenshot({ path: path.join(shots, 'send-' + name + '.png') });
-  const [tab] = await Promise.all([context.waitForEvent('page'), page.tap(does('send'))]);
+  let press = does('send');
+  if (name === 'long') {   // a window says so first, and the review is copied already
+    await page.tap(press); await page.waitForSelector('.bs-long'); await page.waitForTimeout(250);
+    if (shots) await page.screenshot({ path: path.join(shots, 'send-long-window.png') });
+    assert.equal(context.pages().length, 1, 'nothing opens by itself'); press = '.bs-long .bs-go';
+  }
+  const [tab] = await Promise.all([context.waitForEvent('page'), page.tap(press)]);
   await tab.waitForLoadState();
   const bar = await page.locator('.bs-bar').boundingBox();
   assert.ok(bar.x >= 0 && bar.x + bar.width <= 390, 'the bar fits a phone: ' + JSON.stringify(bar));
@@ -48,8 +54,12 @@ assert.equal(issue.url.pathname, '/someone/pages/issues/new'); assert.equal(issu
 assert.match(issue.url.searchParams.get('body'), /^# Review of “A plain page”\n/); assert.ok(issue.url.searchParams.get('body').includes(words)); assert.equal(issue.copied, '');
 const label = await review('https://github.com/someone/pages/issues/new?labels=review', words, 'label');
 assert.equal(label.url.searchParams.get('labels'), 'review'); assert.ok(label.url.searchParams.get('body').includes(words));
+// the longest that still travels in the link: with the address encoded once more, as GitHub does for a reader who has to sign in, it is under the limit
+const most = await review('https://github.com/someone/pages/issues/new', 'plain words, '.repeat(355), 'most');
+const twice = encodeURIComponent(most.asked[0]).length; assert.ok(twice > 7000 && twice <= 7680, 'encoded twice: ' + twice);
+assert.ok(most.url.searchParams.get('body').includes('plain words, '.repeat(354))); assert.equal(most.copied, '');
 const long = await review('https://github.com/someone/pages/issues/new', words + 'long '.repeat(2000), 'long');
-assert.ok(long.url.href.length < 1000); assert.match(long.url.searchParams.get('body'), /Paste it here/); assert.ok(long.copied.includes(words), 'a long one is copied');
+assert.ok(long.url.href.length < 1000); assert.match(long.url.searchParams.get('body'), /Paste your review here/); assert.ok(long.copied.includes(words), 'a long one is copied');
 const server = await review('https://pan.pan/send/pages', words + 'long '.repeat(2000), 'server');
 const parts = new URLSearchParams(server.url.hash.slice(1));
 assert.equal(parts.get('title'), 'Review of “A plain page”'); assert.ok(parts.get('review').includes(words + 'long long'));
