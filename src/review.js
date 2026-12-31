@@ -784,7 +784,7 @@ function review(root, host) {
   host.appendChild(box);
   var area = box.querySelector('textarea');
   var long = document.createElement('dialog');
-  long.className = 'bs-sheet bs-help bs-long';
+  long.className = 'bs-sheet bs-long';
   long.setAttribute('aria-label', 'A long review');
   long.innerHTML = '<form method="dialog"><p class="bs-where">A long review</p>' +
     '<p>Your review is too long to travel in a link to GitHub, so <b>it has been copied</b>. Open the new issue and paste it there, in place of the line you find.</p>' +

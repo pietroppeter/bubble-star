@@ -83,13 +83,13 @@ background: var(--bs-paper); border: 1px solid var(--bs-line); white-space: pre-
 #bubble-star .bs-bar.bs-deaf { border-width: 3px; border-color: var(--bs-warning); }\n\
 #bubble-star .bs-bar.bs-deaf .bs-heard { font-weight: 700; }\n\
 #bubble-star .bs-bar .bs-ask { font-weight: 700; border-right: 1px solid var(--bs-line); }\n\
-#bubble-star dialog.bs-help { width: min(26rem, calc(100vw - 2rem)); margin: auto; border: 1px solid var(--bs-ink); }\n\
-#bubble-star dialog.bs-help p, #bubble-star dialog.bs-help ul { margin: 0 0 .8rem; }\n\
-#bubble-star dialog.bs-help ul { padding-left: 1.2rem; }\n\
-#bubble-star dialog.bs-help a { color: var(--bs-ink); }\n\
-#bubble-star dialog.bs-help li { margin: 0 0 .4rem; }\n\
-#bubble-star dialog.bs-help .bs-go { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .9rem; background: var(--bs-ink); color: var(--bs-paper); font-weight: 700; text-decoration: none; }\n\
-#bubble-star dialog.bs-help .bs-actions { align-items: center; justify-content: space-between; }\n\
+#bubble-star dialog:is(.bs-help, .bs-long) { width: min(26rem, calc(100vw - 2rem)); margin: auto; border: 1px solid var(--bs-ink); }\n\
+#bubble-star dialog:is(.bs-help, .bs-long) p, #bubble-star dialog:is(.bs-help, .bs-long) ul { margin: 0 0 .8rem; }\n\
+#bubble-star dialog:is(.bs-help, .bs-long) ul { padding-left: 1.2rem; }\n\
+#bubble-star dialog:is(.bs-help, .bs-long) a { color: var(--bs-ink); }\n\
+#bubble-star dialog:is(.bs-help, .bs-long) li { margin: 0 0 .4rem; }\n\
+#bubble-star dialog:is(.bs-help, .bs-long) .bs-go { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .9rem; background: var(--bs-ink); color: var(--bs-paper); font-weight: 700; text-decoration: none; }\n\
+#bubble-star dialog:is(.bs-help, .bs-long) .bs-actions { align-items: center; justify-content: space-between; }\n\
 #bubble-star .bs-bar .bs-stop { background: var(--bs-ink); color: var(--bs-paper); font-weight: 700; }\n\
 html.bs-pointing body { touch-action: manipulation; }\n\
 #bubble-star .bs-dot { --tap: var(--bs-tap); position: absolute; z-index: 40; width: 44px; height: 44px; margin: -22px 0 0 -22px;\n\
@@ -1415,7 +1415,7 @@ function review(root, host) {
   host.appendChild(box);
   var area = box.querySelector('textarea');
   var long = document.createElement('dialog');
-  long.className = 'bs-sheet bs-help bs-long';
+  long.className = 'bs-sheet bs-long';
   long.setAttribute('aria-label', 'A long review');
   long.innerHTML = '<form method="dialog"><p class="bs-where">A long review</p>' +
     '<p>Your review is too long to travel in a link to GitHub, so <b>it has been copied</b>. Open the new issue and paste it there, in place of the line you find.</p>' +

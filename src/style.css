@@ -90,13 +90,13 @@ mark.bs-mark.bs-current { background: color-mix(in srgb, var(--bs-accent) 62%, t
 #bubble-star .bs-bar.bs-deaf { border-width: 3px; border-color: var(--bs-warning); }
 #bubble-star .bs-bar.bs-deaf .bs-heard { font-weight: 700; }
 #bubble-star .bs-bar .bs-ask { font-weight: 700; border-right: 1px solid var(--bs-line); }
-#bubble-star dialog.bs-help { width: min(26rem, calc(100vw - 2rem)); margin: auto; border: 1px solid var(--bs-ink); }
-#bubble-star dialog.bs-help p, #bubble-star dialog.bs-help ul { margin: 0 0 .8rem; }
-#bubble-star dialog.bs-help ul { padding-left: 1.2rem; }
-#bubble-star dialog.bs-help a { color: var(--bs-ink); }
-#bubble-star dialog.bs-help li { margin: 0 0 .4rem; }
-#bubble-star dialog.bs-help .bs-go { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .9rem; background: var(--bs-ink); color: var(--bs-paper); font-weight: 700; text-decoration: none; }
-#bubble-star dialog.bs-help .bs-actions { align-items: center; justify-content: space-between; }
+#bubble-star dialog:is(.bs-help, .bs-long) { width: min(26rem, calc(100vw - 2rem)); margin: auto; border: 1px solid var(--bs-ink); }
+#bubble-star dialog:is(.bs-help, .bs-long) p, #bubble-star dialog:is(.bs-help, .bs-long) ul { margin: 0 0 .8rem; }
+#bubble-star dialog:is(.bs-help, .bs-long) ul { padding-left: 1.2rem; }
+#bubble-star dialog:is(.bs-help, .bs-long) a { color: var(--bs-ink); }
+#bubble-star dialog:is(.bs-help, .bs-long) li { margin: 0 0 .4rem; }
+#bubble-star dialog:is(.bs-help, .bs-long) .bs-go { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .9rem; background: var(--bs-ink); color: var(--bs-paper); font-weight: 700; text-decoration: none; }
+#bubble-star dialog:is(.bs-help, .bs-long) .bs-actions { align-items: center; justify-content: space-between; }
 #bubble-star .bs-bar .bs-stop { background: var(--bs-ink); color: var(--bs-paper); font-weight: 700; }
 html.bs-pointing body { touch-action: manipulation; }
 #bubble-star .bs-dot { --tap: var(--bs-tap); position: absolute; z-index: 40; width: 44px; height: 44px; margin: -22px 0 0 -22px;
