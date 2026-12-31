@@ -1,8 +1,9 @@
 ## The blocks of the pages: `usePage` and `usePost` first, then Markdown in `nbText`, `nbCode` for Nim that runs, and
 ## `nbTitle`, `nbToc`, `nbNote`, `nbFold`. After narry's docs/blocks.nim, with much less in it.
-import std/[os, strutils, strformat, json, algorithm, times]
+import std/[os, strutils, strformat, json, algorithm, times, hashes]
 import nimib, nimib/highlight
 import highlighter, library
+from theme import siteCss
 import ../bubble_star
 export library
 
@@ -136,6 +137,9 @@ func pageFooter(blk: JsonNode, nb: Nb): string =
 func pageText(blk: JsonNode, nb: Nb): string = pageHtml(blk{"text"}.getStr)
 func nothing(blk: JsonNode, nb: Nb): string = ""
 
+proc mark(content: string): string = "?v=" & toHex(hash(content)).toLowerAscii[^8 .. ^1]
+  ## Ends the address of a shared file, and changes with it: a browser that keeps yesterday's file asks for the new one.
+
 proc usePage*(nb: var Nb, folder, part, description: string, title = "", depth = -1) =
   ## The page `docs/<folder>/index.html`: the look, the header with the bubble, the footer. Call it right after `nbInit`.
   let deep = if depth >= 0: depth elif folder.len == 0: 0 else: folder.count('/') + 1
@@ -150,8 +154,8 @@ proc usePage*(nb: var Nb, folder, part, description: string, title = "", depth =
   # both files are written beside the pages by docs/all.nim
   c["stylesheet"] = %(&"""<meta name="description" content="{esc(description)}">""" & "\n" &
     """<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2280%22>💬</text></svg>">""" & "\n" &
-    &"""<link rel="stylesheet" href="{home}assets/site.css">""" & "\n" &
-    bubbleStarTag(nb.doc.thisFile.string, src = home & "bubble-star.js", help = linkTo(home, "how-to-review"), talkLanguages = "en-US it-IT"))
+    &"""<link rel="stylesheet" href="{home}assets/site.css{mark(siteCss())}">""" & "\n" &
+    bubbleStarTag(nb.doc.thisFile.string, src = home & "bubble-star.js" & mark(bubbleStarJs), help = linkTo(home, "how-to-review"), talkLanguages = "en-US it-IT"))
   for key in ["highlight", "nb_style"]: c[key] = %""
   c["disableHighlightJs"] = %true
   nb.backend.partials["header"] = pageHeader
