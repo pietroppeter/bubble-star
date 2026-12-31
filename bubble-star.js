@@ -16,6 +16,8 @@ var STYLE = "#bubble-star, mark.bs-mark {\n\
 #bubble-star .bs-bubble { position: fixed; z-index: 45; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; padding: 0;\n\
 color: var(--bs-ink); background: var(--bs-paper); border: 1px solid var(--bs-ink); cursor: pointer; touch-action: none; }\n\
 .bs-line { font-size: .92rem; }\n\
+[data-bubble-star][aria-pressed=\"true\"] .bs-icon :first-child { fill: var(--bubble-star-open, var(--bubble-star-tap, #a0309a)); stroke: var(--bubble-star-open-line, var(--bubble-star-open, var(--bubble-star-tap, #a0309a))); }\n\
+[data-bubble-star][aria-pressed=\"true\"] .bs-icon :last-child { stroke: var(--bubble-star-open-star, var(--bubble-star-paper, #fffdf8)); }\n\
 mark.bs-mark { all: unset; background: color-mix(in srgb, var(--bs-accent) 32%, transparent); color: inherit; box-shadow: 0 2px 0 var(--bs-accent); cursor: pointer; }\n\
 mark.bs-mark.bs-current { background: color-mix(in srgb, var(--bs-accent) 62%, transparent); }\n\
 #bubble-star .bs-bar { position: fixed; z-index: 50; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; width: max-content;\n\
@@ -787,6 +789,24 @@ function review(root, host) {
   function remember(on) {
     try { if (on) localStorage.setItem(MODE, '1'); else localStorage.removeItem(MODE); } catch (e) {}
   }
+  // A site that had the review mode before it was Bubble Star names the page's old key (`data-old-page`). What a reader
+  // left there is copied once, and stays where it was too: two sites on one domain may have used the same old key.
+  var MOVED = 'bubble-star-moved:' + page.page;
+  if (page.oldPage) try {
+    if (!localStorage.getItem(MOVED)) {
+      var olds = {};
+      olds['nimib-review:' + page.oldPage + '@v'] = PREFIX + page.page + '@v';
+      olds['nimib-talks:' + page.oldPage + '@v'] = 'bubble-star-talks:' + page.page + '@v';
+      olds['nimib-review-copied:' + page.oldPage] = 'bubble-star-copied:' + page.page;
+      Object.keys(localStorage).forEach(function (k) {
+        Object.keys(olds).forEach(function (start) {
+          var name = olds[start] + k.slice(start.length);
+          if (k.indexOf(start) === 0 && localStorage.getItem(name) === null) localStorage.setItem(name, localStorage.getItem(k));
+        });
+      });
+      localStorage.setItem(MOVED, '1');
+    }
+  } catch (e) {}   // no room for a copy: the old ones are still there, and the next visit tries again
   var notes = read(KEY);
   var current = -1, full = false, on = false;
   var copiedAll = false;   // nothing changed since the last export
@@ -798,7 +818,7 @@ function review(root, host) {
   // (`data-button="none"`): then only a link to page/?review opens the review.
   // A page that says its revision shows it, *Page revision 12 · edited 10 Nov 2026*, in its
   // element with `data-bubble-star-revision`, or under its lede or title.
-  var STAR = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+  var STAR = '<svg class="bs-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
     '<path d="M4 3h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M12 6.4v7.2M8.9 8.2l6.2 3.6M15.1 8.2l-6.2 3.6"/></svg>';
   if (page.version) {
     var slot = document.querySelector('[data-bubble-star-revision]');
@@ -1355,14 +1375,14 @@ function review(root, host) {
   var HELPED = 'bubble-star-explained', known = false;
   var help = document.createElement('dialog');
   help.className = 'bs-sheet bs-help';
-  help.setAttribute('aria-label', 'Comment on this page');
-  help.innerHTML = '<form method="dialog"><p class="bs-where">Comment on this page</p>' +
-    '<p>With the small bar you can tell the author what you think while you read. Nothing on the page changes for other readers, and nobody sees your comments until you send them.</p>' +
+  help.setAttribute('aria-label', 'Bubble Star');
+  help.innerHTML = '<form method="dialog"><p class="bs-where">Bubble Star</p>' +
+    '<p>This is how you comment on a page. With the small bar you can tell the author what you think while you read. Nothing on the page changes for other readers, and nobody sees your comments until you send them.</p>' +
     '<ul><li><b>Note</b>: write a comment. Select some words first to comment on them.</li>' +
     '<li><b>Talk</b>: say what you think, and tap what you are talking about.</li>' +
     '<li><b>Export</b>: copy all your comments, to send them. It appears after your first one.</li></ul>' +
     '<p>You can drag the bar out of the way.</p>' +
-    '<div class="bs-actions"><a target="_blank" rel="noopener">How a review works</a><button class="bs-save">Got it</button></div></form>';
+    '<div class="bs-actions"><a target="_blank" rel="noopener">How it works</a><button class="bs-save">Got it</button></div></form>';
   host.appendChild(help);
   if (page.help !== 'none') help.querySelector('a').href = page.help; else help.querySelector('a').remove();
   help.addEventListener('click', function (e) { if (e.target === help) help.close(); });   // beside the window
@@ -1388,6 +1408,7 @@ function review(root, host) {
 //   data-version, data-commit, data-updated   the page's revision, the commit it was built from and its day
 //   data-library    what the page was written for, such as "narry 0.3.1"
 //   data-talk-languages   "en-US it-IT": what a reader can speak, the default first
+//   data-old-page   the key of the page's comments in the review mode before Bubble Star (nimib-review), to bring them along
 //   data-root       a selector: the element that holds the text; without it, <main>, or else the whole body
 //   data-help       the page the ? window links to; "none" for no link
 //   data-button     "none": no bubble that floats, on a page without a button of its own

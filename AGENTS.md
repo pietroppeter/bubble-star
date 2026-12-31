@@ -8,7 +8,7 @@ Notes for coding agents, and people, that change this repository. Bubble Star is
 - No dependencies, and no syntax that a browser of two years ago cannot read.
 - Everything it draws goes in the element `#bubble-star`, and every style rule starts with it. Only the marks on the text are outside.
 - Text is chosen, never an element: a comment keeps the words it quotes and a few around them, because the page will be built again.
-- The code came from [narry](https://github.com/pietroppeter/narry) (pull request 459, at commit 919c291). Until that is merged, look there for changes to copy: `docs/assets/review.js`, `docs/assets/talk.js` and the styles in `docs/review.nim`.
+- The code came from [narry](https://github.com/pietroppeter/narry) (pull request 459, at commit 919c291). narry has no copy of its own any more: it loads this repository's `bubble-star.js` at the commit in its `deps.lock`. After a change that narry should have, move that commit.
 - A change to the export's text is a change of its format: it changes the skill in `skills/bubble-star-review/`, and the number in `format: bubble-star/1` when a reader of the old one would get it wrong.
 - What Safari on an iPhone does differently:
   - A tap on plain text gives no `click`, so taps are read from `pointerdown` and `pointerup`.
