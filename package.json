@@ -1,7 +1,7 @@
 {
   "name": "bubble-star",
   "version": "0.1.0",
-  "description": "Comment on any web page, by writing or by talking, and copy the review as Markdown",
+  "description": "A button to babble with any web page: comment on it, by writing or by talking, and copy the review as Markdown",
   "license": "MIT",
   "author": "Pietro Peterlongo",
   "repository": "github:pietroppeter/bubble-star",

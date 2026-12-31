@@ -4,10 +4,12 @@ import nimib
 import blocks
 
 nbInit
-nb.usePage("", "Home", "Comment on any web page, by writing or by talking, and copy the review as Markdown.")
+nb.usePage("", "Home", "A button to babble with any web page: comment on it, by writing or by talking, and copy the review as Markdown.")
 
 nbTitle "Bubble Star", """
-A button for any web page. It lets a reader comment on the page while reading it, by writing or by talking, and copies all the comments as one text to send to the author.
+**A button to babble with any web page.**
+
+A reader presses it to comment on the page while reading it, by writing or by talking. Then one press copies all the comments as one text to send to the author.
 """
 
 nbText: """
