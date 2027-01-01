@@ -20,6 +20,7 @@ Notes for coding agents, and people, that change this repository. Bubble Star is
 - `npm test` checks that `bubble-star.js` is what `src/` gives, then runs five programs side by side in Chromium at a phone's size: `tests/bubble.mjs` (every button, and a stand-in for the voice), `tests/phone.mjs` (Talk on an iPhone, where the microphone stays on), `tests/plain.mjs` (a page that has only the script tag, with styles that get in the way), `tests/send.mjs` (the button *Send*, with the two addresses answered on this computer) and, once the pages are built, `tests/site.mjs`.
 - The tests cannot hear a voice or show an iPhone's keyboard. Say so when a change touches them, and ask Pietro to try it.
 - `docs/mic-test.html` is a page to open on an iPhone, not a part of the library: it tries five ways of hearing a reader again after *Stop*, and gives the result as text.
+- `docs/talk-test.html` is another one: Bubble Star with no choice of language, and what to say, press and see, to find out whether the browser needs to be told the language.
 - Look at the pictures too: `node tests/bubble.mjs FOLDER` writes them. A wrong colour passes every test.
 
 ## The site

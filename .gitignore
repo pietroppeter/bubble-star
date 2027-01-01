@@ -3,6 +3,7 @@ node_modules/
 _site/
 *.html
 !docs/mic-test.html
+!docs/talk-test.html
 !tests/plain.html
 !tests/header.html
 nimcache/
