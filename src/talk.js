@@ -179,6 +179,13 @@ var makeTalker = (function () {
     // Every browser on an iPhone is WebKit. An iPad says that it is a Mac, one with a touch screen.
     var HOLD = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
     var PAUSE = 5 * 60 * 1000, pausing = 0, closed = false;   // the longest the microphone stays on in a pause; it was closed once
+    // After a reload the phone is as deaf as before it, and this page cannot ask: so the time the microphone was last on is kept in the
+    // browser. Nobody can tell whether the browser was closed since, which repairs it: soon after, Talk says at once that it may hear nothing,
+    // and later only when no words come.
+    var LASTON = 'bubble-star-microphone', SOON = 30 * 60 * 1000, used = 0;
+    if (HOLD) { try { used = +localStorage.getItem(LASTON) || 0; } catch (e) {} closed = Date.now() - used < SOON; }
+    function use() { if (HOLD) try { localStorage.setItem(LASTON, String(Date.now())); } catch (e) {} }
+    if (HOLD) window.addEventListener('pagehide', function () { if (open()) use(); });
     function open() { return !!(HOLD && session && session.started && !session.over); }
     function holding() { return open() && !!session.held; }
     function hold() {
@@ -192,7 +199,7 @@ var makeTalker = (function () {
       if (talk && !talk.ended) finish();
       clearTimeout(pausing);
       if (!holding()) return;
-      closed = true;
+      closed = true; use();
       drop();
       if (options.held) options.held(false, late);
     }
@@ -283,7 +290,7 @@ var makeTalker = (function () {
       });
       r.onstart = r.onaudiostart = function () {
         if (mine !== session) return;
-        mine.started = worked = true;
+        mine.started = worked = true; use();
         if (on && !any && !seen.renewed) options.say(HOLD && closed ? MAYBE : 'Listening: scroll, speak, tap', HOLD && closed);
       };
       r.onresult = function (e) {
@@ -358,7 +365,7 @@ var makeTalker = (function () {
     }
     function unheard() {
       if (HOLD) {
-        if (!any) options.say(closed ? LOST : 'No words yet. If you are speaking, the microphone does not hear you.', true);
+        if (!any) options.say(closed || used ? LOST : 'No words yet. If you are speaking, the microphone does not hear you.', true);
         return;
       }
       if (any) { options.say('No new words for a while. If you are speaking, press Stop, then Talk.'); return; }

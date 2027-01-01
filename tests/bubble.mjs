@@ -151,14 +151,14 @@ await page.tap(does('next')); assert.equal(await page.textContent('.bs-note'), '
 await page.tap('.bs-head [data-do="next"]'); await shot('6-talk'); assert.match(await page.textContent('.bs-note'), /words that I said/); assert.match(await page.textContent('.bs-whole'), /^talk, 0:0\d/);
 assert.equal(await page.evaluate(() => document.querySelector('.bs-note').isContentEditable), false); assert.equal(await page.textContent('.bs-which'), '2 of 2');
 await page.tap('.bs-head [data-do="next"]'); assert.equal(await page.evaluate(() => document.querySelector('.bs-note').isContentEditable), true); assert.equal(await page.textContent('.bs-whole'), 'whole page');
-await page.tap('.bs-head [data-do="prev"]'); await page.tap('.bs-head [data-do="delete"]'); assert.equal(await page.isVisible('.bs-panel'), false);
+await page.tap('.bs-head [data-do="prev"]'); await page.tap('.bs-head [data-do="delete"]'); await page.tap('.bs-head [data-do="delete"]'); assert.equal(await page.isVisible('.bs-panel'), false);
 assert.equal(await page.textContent(does('next')), '1'); assert.equal(await page.locator('.bs-dot').count(), 0, 'its taps go with it');
 await page.tap(does('talk')); await rest(60); await hear('another talk', true); await page.tap(does('talk')); await rest(150);
 await page.tap(does('export')); await rest(100); assert.match(await text(), /comments: 1\ntalks: 1/); assert.doesNotMatch(await text(), /words that I said/, 'a deleted talk does not come back');
 await rest(500); await page.reload(); await rest(200); assert.equal(await page.textContent(does('next')), '2', 'kept, and it shows');
-await page.tap(does('next')); await page.tap('.bs-head [data-do="next"]'); await page.tap('.bs-head [data-do="delete"]');
+await page.tap(does('next')); await page.tap('.bs-head [data-do="next"]'); await page.tap('.bs-head [data-do="delete"]'); await page.tap('.bs-head [data-do="delete"]');
 await page.reload(); await rest(200); assert.equal(await page.textContent(does('next')), '1'); assert.equal(await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('bubble-star-talks:')).length), 0);
-await page.tap(does('next')); await page.tap('.bs-head [data-do="delete"]');
+await page.tap(does('next')); await page.tap('.bs-head [data-do="delete"]'); await page.tap('.bs-head [data-do="delete"]');
 
 // a browser that lets the page copy nothing
 await page.tap(does('add')); await page.keyboard.type('One more.'); await page.tap('.bs-head [data-do="done"]');
