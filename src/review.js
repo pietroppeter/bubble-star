@@ -178,7 +178,7 @@ function review(root, host) {
       localStorage.setItem(MOVED, '1');
     }
   } catch (e) {}   // no room for a copy: the old ones are still there, and the next visit tries again
-  var notes = read(KEY);
+  var notes = read(KEY).filter(function (n) { return !empty(n); });   // one left open and empty is not a comment
   var current = -1, full = false, on = false;
   var copiedAll = false;   // nothing changed since the last export
 
@@ -291,7 +291,7 @@ function review(root, host) {
   // part: bar
   // A small bar floats over the page, at the bottom right until it is moved.
   // It is there only while the review is open: *Note* writes one on the whole page (*Comment ✓* on the words
-  // selected), Talk listens, the count opens the first comment, and Export, there when there is
+  // selected), Talk listens, the count opens the first comment or talk, and Export, there when there is
   // something to export, copies everything at once, and Send, when the page names an address, opens them there; after either, Clear can empty the page for the next round. A selection is kept as soon as it is made, because tapping a button can clear it.
   var bar = document.createElement('div');
   bar.className = 'bs-bar';
@@ -331,7 +331,7 @@ function review(root, host) {
     var act = b.dataset.do;
     if (act === 'mode') setMode(!on);
     if (act === 'help') explain();
-    if (act === 'next') step(1);
+    if (act === 'next') { if (b.dataset.full) copyAll(bar.querySelector('[data-do="export"]')); else step(1); }
     if (act === 'add') add();
     if (act === 'export') copyAll(b);
     if (act === 'send') sendAll();
@@ -348,12 +348,15 @@ function review(root, host) {
       if (n) select(n);
     } else if (current >= 0 && !e.target.closest('a, button')) leave();
   });
+  function items() { return notes.concat(talks); }   // what the count counts and the box goes through: the comments in the page's order, then the talks
   function show() {
     var c = bar.querySelector('.bs-count');
-    c.textContent = full ? 'Storage full: export' : notes.length;
-    c.hidden = !full && !notes.length;
-    c.setAttribute('aria-label', counted(notes.length, 'comment') + ': open the first');
-    var nothing = !notes.length && !talks.length && !waiting().length;
+    var nothing = notes.every(empty) && !talks.length && !waiting().length;
+    var exporting = full && !nothing && !copiedAll;   // once it is copied, the count is back, to open what takes the room
+    c.textContent = exporting ? 'Storage full: export' : items().length;
+    c.hidden = !exporting && !items().length;
+    if (exporting) c.dataset.full = 'yes'; else delete c.dataset.full;
+    c.setAttribute('aria-label', exporting ? 'Storage full: export' : [notes.length && counted(notes.length, 'comment'), talks.length && counted(talks.length, 'talk')].filter(Boolean).join(' and ') + ': open the first');
     bar.querySelectorAll('[data-do="export"], [data-do="send"]').forEach(function (b) { b.hidden = nothing; });
     var clear = bar.querySelector('.bs-clear');
     clear.hidden = !copiedAll;
@@ -363,8 +366,8 @@ function review(root, host) {
     add.textContent = pending ? 'Comment ✓' : 'Note';   // says what it will do: on the words, or on the page
     add.classList.toggle('bs-selected', !!pending);
     add.setAttribute('aria-label', pending ? 'Comment on the selected text' : 'Comment on the whole page');
-    sheet.querySelector('.bs-which').textContent = (current + 1) + ' of ' + notes.length;
-    sheet.querySelectorAll('[data-do="prev"], [data-do="next"]').forEach(function (b) { b.disabled = notes.length < 2; });
+    sheet.querySelector('.bs-which').textContent = (current + 1) + ' of ' + items().length;
+    sheet.querySelectorAll('[data-do="prev"], [data-do="next"]').forEach(function (b) { b.disabled = items().length < 2; });
   }
 
   // part: talk
@@ -401,6 +404,13 @@ function review(root, host) {
     copiedAll = false; going = t.at;
     talks = talks.filter(function (x) { return x.at !== t.at; }).concat([t]);
     try { localStorage.setItem(TALKS + page.version, JSON.stringify(talks)); full = false; } catch (e) { full = true; }
+  }
+  function removeTalk(t) {   // one talk, with its taps; the next one is new, also when this one was only paused
+    if (t.at === going) { talker.forget(); going = ''; }
+    talks = talks.filter(function (x) { return x.at !== t.at; });
+    copiedAll = false;
+    try { if (talks.length) localStorage.setItem(TALKS + page.version, JSON.stringify(talks)); else localStorage.removeItem(TALKS + page.version); full = false; } catch (e) { full = true; }
+    leave(); showTalk();
   }
   function startTalk() {
     if (current >= 0) leave();
@@ -462,6 +472,7 @@ function review(root, host) {
   // are no kinds: to replace the words, the note says so ("Replace with: ..."), or "Remove". A
   // screenshot is pasted in the note, like text: the note is an editable box, so a phone offers
   // to paste an image there. While the sheet is open the page may not zoom.
+  // A talk opens in the same box, after the comments: its words, as the export has them, to read and not to change.
   var viewport = document.querySelector('meta[name="viewport"]');
   var looseViewport = viewport ? viewport.content : '';
   function noZoom(yes) {
@@ -471,11 +482,11 @@ function review(root, host) {
   sheet.className = 'bs-panel';
   sheet.hidden = true;
   sheet.innerHTML =
-    '<div class="bs-head"><button type="button" data-do="prev" aria-label="Previous comment">‹</button>' +
+    '<div class="bs-head"><button type="button" data-do="prev" aria-label="Previous">‹</button>' +
     '<span class="bs-which" aria-live="polite"></span>' +
-    '<button type="button" data-do="next" aria-label="Next comment">›</button>' +
-    '<span class="bs-whole">whole page</span>' +
-    '<button type="button" data-do="delete" class="bs-danger" aria-label="Delete this comment">Delete</button>' +
+    '<button type="button" data-do="next" aria-label="Next">›</button>' +
+    '<span class="bs-whole"></span>' +
+    '<button type="button" data-do="delete" class="bs-danger">Delete</button>' +
     '<button type="button" data-do="done">Done</button></div>' +
     '<div class="bs-note" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Comment"' +
     ' data-placeholder="What should change, and why. To replace the words: Replace with: and the new text; ' +
@@ -489,7 +500,8 @@ function review(root, host) {
     if (!b) return;
     if (b.dataset.do === 'prev') step(-1);
     if (b.dataset.do === 'next') step(1);
-    if (b.dataset.do === 'delete' && notes[current]) remove(notes[current]);
+    var item = items()[current];
+    if (b.dataset.do === 'delete' && item) { if (current < notes.length) remove(item); else removeTalk(item); }
     if (b.dataset.do === 'done') leave();
   });
   noteBox.addEventListener('focus', function () {   // the keyboard takes a moment to rise: follow it, then show the words
@@ -510,12 +522,17 @@ function review(root, host) {
     var was = notes[current];
     if (was && was !== n) drop(was);
     drawAll();
-    current = notes.indexOf(n);
+    current = items().indexOf(n);
+    var spoken = current >= notes.length;
     root.querySelectorAll('mark.bs-current').forEach(function (m) { m.classList.remove('bs-current'); });
     var ms = root.querySelectorAll('mark.bs-mark[data-id="' + n.id + '"]');
     ms.forEach(function (m) { m.classList.add('bs-current'); });
-    sheet.querySelector('.bs-whole').hidden = !!n.quote;
-    noteBox.textContent = n.text || '';
+    sheet.querySelector('.bs-whole').textContent = spoken ? 'talk, ' + n.lasted : n.quote ? '' : 'whole page';
+    sheet.querySelector('.bs-danger').setAttribute('aria-label', spoken ? 'Delete this talk' : 'Delete this comment');
+    noteBox.contentEditable = spoken ? 'false' : 'true';
+    noteBox.setAttribute('aria-readonly', spoken);
+    noteBox.setAttribute('aria-label', spoken ? 'Talk' : 'Comment');
+    noteBox.textContent = spoken ? n.text.replace(/^#+ /gm, '') : n.text || '';   // a heading of the export, without its signs
     thumbs();
     sheet.hidden = false;
     putSheet();
@@ -524,9 +541,10 @@ function review(root, host) {
     show();
   }
   function step(d) {
-    if (!notes.length) return;
-    var target = notes[((current < 0 ? (d > 0 ? -1 : 0) : current) + d + notes.length) % notes.length];
-    if (target !== notes[current]) select(target);
+    var all = items();
+    if (!all.length) return;
+    var target = all[((current < 0 ? (d > 0 ? -1 : 0) : current) + d + all.length) % all.length];
+    if (target !== all[current]) select(target);
   }
   function leave() {   // close the sheet; an empty comment goes
     var n = notes[current];
@@ -578,7 +596,7 @@ function review(root, host) {
       t.querySelector('button').addEventListener('click', function () {
         shots.splice(i, 1);
         n.images = shots.length ? shots : undefined;
-        save(); thumbs();
+        save(); thumbs(); show();
       });
       box.appendChild(t);
     });
@@ -703,7 +721,7 @@ function review(root, host) {
         [PREFIX + page.page + '@v', TALKS].forEach(function (start, i) {
           var v = k.slice(start.length);
           if (k.indexOf(start) !== 0 || v === page.version) return;
-          var fresh = read(k).filter(function (x) { return x.at > since; });
+          var fresh = read(k).filter(function (x) { return x.at > since && (i || !empty(x)); });
           fresh.forEach(function (x) { x.from = v; });
           if (!fresh.length) return;
           found[v] = found[v] || { version: v, notes: [], talks: [] };

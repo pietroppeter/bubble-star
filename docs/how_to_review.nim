@@ -20,7 +20,7 @@ You don't need to know the subject well to help. An author wants to hear that a 
 2. Select the words you want to comment on, and press **Comment ✓** in the bar.
 3. Write what should change, and why, and press **Done**.
 
-Without a selection the button says **Note**, and the comment is about the whole page. You can paste a screenshot into a comment. Press the number in the bar, or words you have marked, to open a comment again and change it or delete it.
+Without a selection the button says **Note**, and the comment is about the whole page. You can paste a screenshot into a comment. The number in the bar counts your comments and your talks. Press it, or words you have marked, to open a comment again and change it or delete it.
 
 ## Comment by talking
 
@@ -31,6 +31,7 @@ Press **Talk**, allow the microphone, and say what you think while you scroll. W
 - Press **Stop** for a pause, and **Talk** to go on, as often as you like. On an iPhone or iPad the button says **Pause**.
 - **On an iPhone or iPad the microphone stays on during a pause.** If the page closed it, the phone would hear nothing at your next *Talk*. What you say in a pause is not written down. Closing the review turns the microphone off, and so does a pause of five minutes. After that the phone may hear nothing until you close the browser and open the page again.
 - **Look at the bar when you begin: it shows your words as you say them.** When the microphone hears nothing, the bar gets a thick yellow border and says so, with what to try. On an iPhone that happens after the microphone was turned off: close the browser and open the page again. What you said and tapped is kept.
+- To read what the page heard, press the number in the bar: a talk opens after your comments. You cannot change its words there, but you can delete it. You can correct them in the text, after *Export*.
 
 *Talk* needs a browser that can turn speech into text, such as Safari or Chrome. Any other browser tells you so when you press the button.
 

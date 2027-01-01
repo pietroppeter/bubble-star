@@ -61,6 +61,9 @@ await talk(); await hear(6, 'about this', true); await stop(); assert.match(awai
 await page.tap(does('clear')); await page.tap(does('clear')); assert.doesNotMatch(await said(), /is kept/, 'nothing is kept after Clear');
 await talk(); await stop(); assert.match(await said(), /^Paused\. Closing/, 'nothing was said'); await talk(); await hear(7, 'after clear', true); await stop();
 assert.equal(await voices(), 1); const clean = await text(); assert.match(clean, /after clear/); assert.doesNotMatch(clean, /third/);
+// a talk deleted in its pause is gone: the next is a new one, with the same microphone
+await page.tap(does('next')); await page.tap('.bs-head [data-do="delete"]'); assert.match(await said(), /^Paused\. Closing/); assert.equal(await page.isVisible(does('export')), false);
+await talk(); await hear(7, 'after the deleted one', true); await stop(); assert.equal(await voices(), 1); const fresh = await text(); assert.match(fresh, /talks: 1/); assert.doesNotMatch(fresh, /after clear/);
 // a reader who is silent at first does not lose the microphone
 await talk(); await rest(5600); assert.match(await said(), /No words yet/); assert.equal(await cuts(), 0); await hear(8, 'now I speak', true); assert.match(await said(), /now I speak/); await stop();
 // closing the review turns it off, and the next talk, if it hears nothing, says what to do
