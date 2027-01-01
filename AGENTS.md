@@ -19,6 +19,7 @@ Notes for coding agents, and people, that change this repository. Bubble Star is
 
 - `npm test` checks that `bubble-star.js` is what `src/` gives, then runs four programs side by side in Chromium at a phone's size: `tests/bubble.mjs` (every button, and a stand-in for the voice), `tests/plain.mjs` (a page that has only the script tag, with styles that get in the way), `tests/send.mjs` (the button *Send*, with the two addresses answered on this computer) and, once the pages are built, `tests/site.mjs`.
 - The tests cannot hear a voice or show an iPhone's keyboard. Say so when a change touches them, and ask Pietro to try it.
+- `docs/mic-test/` is a page to open on an iPhone, not a part of the library: it tries five ways of hearing a reader again after *Stop*, and gives the result as text.
 - Look at the pictures too: `node tests/bubble.mjs FOLDER` writes them. A wrong colour passes every test.
 
 ## The site
@@ -35,4 +36,5 @@ Notes for coding agents, and people, that change this repository. Bubble Star is
 - A choice that somebody could make another way is a record in `docs/decisions/`, `NNNN-slug.md`. It is `accepted` only when Pietro decided it in his own words. A record is not rewritten: a new one replaces it.
 - An idea goes in the same file as the steps, under `ideas`, with who had it and when. Writing it down does not start it.
 - A thread merges its own pull request when CI is green. A release waits for Pietro: the version is in `package.json` and `bubble_star.nimble`, and what changed goes in `CHANGELOG.md`.
+- A pull request shows pictures of the work, before and after where that helps (Pietro, 31 December 2026). Commit them, link them by that commit, and take them out in the next commit.
 - Nothing is sent to another project without Pietro.
