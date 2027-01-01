@@ -8,7 +8,7 @@ import assert from 'node:assert';
 const { chromium, devices } = createRequire(import.meta.url)('playwright');
 const [shots] = process.argv.slice(2), here = path.dirname(fileURLToPath(import.meta.url)), url = 'file://' + here + '/header.html';
 const browser = await chromium.launch();
-const context = await browser.newContext({ ...devices['iPhone 13'], permissions: ['clipboard-read', 'clipboard-write'] });
+const context = await browser.newContext({ ...devices['iPhone 13'], userAgent: devices['Pixel 7'].userAgent, permissions: ['clipboard-read', 'clipboard-write'] });
 const page = await context.newPage(), errors = [];
 page.on('pageerror', e => errors.push(e.message));
 await context.addInitScript(() => {
@@ -45,7 +45,7 @@ assert.deepEqual(await icon(), [['rgb(1, 2, 3)', 'rgb(7, 8, 9)'], ['none', 'rgb(
 assert.ok(await page.isVisible('.bs-help'), 'the first time, a window says what this is'); assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.bs-help .bs-name .bs-icon > *')).fill), 'rgb(1, 2, 3)', 'with the bubble, filled, beside its name'); await rest(200); await shot('0-help');
 await page.tap('.bs-help .bs-save'); assert.equal(await page.isVisible('.bs-help'), false);
 assert.ok(await page.isVisible(does('add'))); await shot('1-open');
-await page.tap(does('help')); assert.ok(await page.isVisible('.bs-help')); assert.match(await page.getAttribute('.bs-help a', 'href'), /how-to-review/); await page.tap('.bs-help .bs-save');
+await page.tap(does('help')); assert.ok(await page.isVisible('.bs-help')); assert.match(await page.getAttribute('.bs-help .bs-actions a', 'href'), /how-to-review/); await page.tap('.bs-help .bs-save');
 assert.equal(await page.isVisible(does('export')), false, 'nothing to export yet');
 
 // a comment on selected words, then the box

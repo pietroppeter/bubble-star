@@ -12,11 +12,14 @@
 //     say: function (text, warn) {},           what to show while it listens; warn when it hears nothing
 //     change: function (talk) {},              the talk so far, to keep: { at, language, lasted, taps, text }
 //     done: function (talk, problem) {},       it stopped; talk is null when nothing was said or tapped
+//     held: function (open) {},                the microphone is on during a pause, or no longer (see HOLD)
 //     before: function () -> number            how many taps earlier talks of this page have, to count on from there
 //   });
 //   talker.start(); talker.stop(); talker.talking(); talker.language(); talker.nextLanguage();
 //   talker.listening()                         false while it waits for the last words after stop()
 //   talker.forget()                            the next start begins a new talk
+//   talker.open(); talker.release();           is such a microphone on, in a talk or in a pause; turn it off
+//   talker.keepsOpen                           this is a phone where the microphone stays on, and the language is chosen before it is opened
 //   talker.point(what, where, { x, y })        something else the reader pointed at, such as a selection
 //
 // After stop(), start() goes on with the same talk, as often as one likes: its taps keep their squares and
@@ -172,6 +175,46 @@ var makeTalker = (function () {
     var deaf = false, seen = [];   // the last start gave no words; what each recogniser since this start told us
     var worked = false, tries = 0, any = false;   // the microphone has worked on this page; starts that gave nothing; words since the last start
 
+    // HOLD. On an iPhone or iPad a recogniser that was stopped leaves every later one without words, in the same page and also after a
+    // reload (tried on Pietro's iPhone on 1 January 2027, in Safari 27.2 and in Arc, with docs/mic-test.html; WebKit bug 321436). One that is never
+    // closed hears on. So there stop() leaves the microphone open, and what is said during the pause is thrown away.
+    // Every browser on an iPhone is WebKit. An iPad says that it is a Mac, one with a touch screen.
+    var HOLD = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+    var PAUSE = 5 * 60 * 1000, pausing = 0, closed = false;   // the longest the microphone stays on in a pause; it was closed once
+    function open() { return !!(HOLD && session && session.started && !session.over); }
+    function holding() { return open() && !!session.held; }
+    function hold() {
+      var s = session;
+      s.held = true;
+      clearTimeout(pausing); pausing = setTimeout(release, PAUSE);
+      if (options.held) options.held(true);
+    }
+    function release() {
+      if (!HOLD) return;
+      if (talk && !talk.ended) finish();
+      clearTimeout(pausing);
+      if (!holding()) return;
+      closed = true;
+      drop();
+      if (options.held) options.held(false);
+    }
+    function resume() {   // the same recogniser goes on: what it says from here is new
+      var s = session;
+      clearTimeout(pausing);
+      s.held = false; s.phrases = []; s.kept = []; s.results = 0; s.speech = s.waited = false; s.told.push('again');
+      seen.push(s);
+      if (options.held) options.held(false);
+      options.say('Listening: scroll, speak, tap');
+      watch(s);
+    }
+    // A phrase may have begun before the pause ended, and its words come back with the next ones: they are cut off.
+    function fresh(s, i, text) {
+      var old = s.past[i], had = old ? plain(old) : [], has = plain(text);
+      if (!had.length || !has.length) return text;
+      if (had[0] !== has[0] && !(had.length >= 3 && holds(text, old))) return text;   // Safari began the phrase anew
+      return words(text).slice(had.length).join(' ');
+    }
+
     function now(t) { return (t || Date.now()) - talk.away; }   // the talk's own time, without its pauses
 
     function wrong(what) { if (talk) talk.trouble.push({ t: now(), what: what }); }
@@ -230,7 +273,7 @@ var makeTalker = (function () {
     }
 
     function listen() {
-      var mine = { phrases: [], kept: [], results: 0, began: Date.now(), help: '', told: [] };
+      var mine = { phrases: [], kept: [], past: [], results: 0, began: Date.now(), help: '', told: [] };
       session = mine;
       seen.push(mine); if (seen.length > 6) seen.splice(1, 1);
       var r = rec = new Recognition();
@@ -247,10 +290,17 @@ var makeTalker = (function () {
         if (on && !any && !seen.renewed) options.say('Listening: scroll, speak, tap');
       };
       r.onresult = function (e) {
-        if (!talk || mine !== session) return;
+        if (mine !== session) return;
+        if (!talk || mine.held || talk.ended) {   // said during a pause: not kept, only marked as past
+          for (var k = e.resultIndex; k < e.results.length; k++) mine.past[k] = e.results[k][0].transcript;
+          return;
+        }
         mine.results++; mine.started = worked = any = true;
         failures = tries = 0; last = Date.now();
-        for (var i = e.resultIndex; i < e.results.length; i++) heard(mine, i, e.results[i][0].transcript, e.results[i].isFinal);
+        for (var i = e.resultIndex; i < e.results.length; i++) {
+          heard(mine, i, fresh(mine, i, e.results[i][0].transcript), e.results[i].isFinal);
+          mine.latest = { i: i, text: e.results[i][0].transcript };
+        }
         keep();
       };
       r.onerror = function (e) {
@@ -271,6 +321,8 @@ var makeTalker = (function () {
       };
       r.onend = function () {   // it may stop by itself, after a silence: then it starts again
         if (mine !== session) return;
+        mine.over = true;
+        if (mine.held) { session = rec = null; clearTimeout(pausing); if (options.held) options.held(false); return; }
         if (!on) return finish(mine.help);
         if (!mine.results && Date.now() - mine.began < 1000) failures++;
         if (failures >= 4) return finish(mine.help || 'The browser keeps stopping the microphone. ' + AGAIN);
@@ -281,12 +333,15 @@ var makeTalker = (function () {
       // recogniser is tried, and if that is silent too the reader is told. The first start of a page
       // is left alone, because the browser may be asking for the microphone.
       if (worked) setTimeout(function () { if (mine === session && on && !mine.started) stuck(); }, 4000);
+      watch(mine);
+    }
+    function watch(mine) {
       // It may also say that it started, and then give no words however long one speaks. Nothing tells
       // that from a reader who is silent, so a new one is tried, once, and then the reader is told.
       setTimeout(function check() {
         if (mine !== session || !on || mine.results || !mine.started) return;
         if (mine.speech && !mine.waited) { mine.waited = true; setTimeout(check, 3000); return; }   // words may be on their way
-        if (seen.renewed) { unheard(); return; }
+        if (seen.renewed || HOLD) { unheard(); return; }   // on an iPhone a new one would hear less
         seen.renewed = true;
         if (!any) options.say('No words yet. Trying the microphone again…', true);
         drop();
@@ -294,6 +349,7 @@ var makeTalker = (function () {
       }, 5000);
     }
     var AGAIN = 'Press Talk to try again. If it stays silent, reload the page: what you said is kept.';
+    var LOST = 'No words are coming. This phone may not hear again after its microphone was turned off. Close the browser and open the page again: what you said is kept.';
     function stuck() {
       wrong('the microphone did not answer');
       if (++tries >= 2) return finish('The microphone did not start. ' + AGAIN);
@@ -302,6 +358,10 @@ var makeTalker = (function () {
       setTimeout(function () { if (on && !session) listen(); }, 300);
     }
     function unheard() {
+      if (HOLD) {
+        if (!any) options.say(closed ? LOST : 'No words yet. If you are speaking, the microphone does not hear you.', true);
+        return;
+      }
       if (any) { options.say('No new words for a while. If you are speaking, press Stop, then Talk.'); return; }
       deaf = true;
       options.say('No words are coming. If you are speaking, press Stop, then Talk.', true);
@@ -353,8 +413,9 @@ var makeTalker = (function () {
       on = true;
       look();
       options.say('Starting the microphone…');
-      waiting = setTimeout(function () { if (on && !any) options.say('No words yet. If you are speaking, press Stop, then Talk.', true); }, 11000);
-      if (deaf) { deaf = false; session = null; reopen(listen); } else listen();
+      waiting = setTimeout(function () { if (on && !any && !HOLD) options.say('No words yet. If you are speaking, press Stop, then Talk.', true); }, 11000);
+      if (holding()) resume();
+      else if (deaf) { deaf = false; session = null; reopen(listen); } else listen();
     }
 
     function stop() {
@@ -365,6 +426,7 @@ var makeTalker = (function () {
       on = false;
       if (!session) return finish();   // between two recognisers there are no last words to wait for
       options.say('Waiting for the last words…');
+      if (open()) { ending = setTimeout(function () { finish(); }, 1200); return; }
       try { rec.stop(); } catch (e) {}
       ending = setTimeout(function () { finish(); }, 2000);
     }
@@ -376,11 +438,15 @@ var makeTalker = (function () {
       var silent = Math.round((Date.now() - last) / 1000);
       if (!problem && silent >= 10) wrong('no words had come for ' + silent + ' seconds (' + history() + ')');
       if (!problem && silent >= 5 && !any && Recognition) {
-        deaf = true;
-        problem = 'No words were heard. If you were speaking, press Talk again. If that does not help, reload the page: your taps are kept.';
+        deaf = !HOLD;
+        problem = HOLD ? 'No words were heard. If you were speaking, close the browser and open the page again: your taps are kept.' :
+          'No words were heard. If you were speaking, press Talk again. If that does not help, reload the page: your taps are kept.';
       }
       on = false; talk.ended = now(); talk.stopped = Date.now();
-      drop();
+      if (open() && !session.help) {
+        if (session.latest) session.past[session.latest.i] = session.latest.text;
+        hold();
+      } else drop();
       options.done(made(), problem || '');
     }
 
@@ -391,6 +457,7 @@ var makeTalker = (function () {
     }
 
     function nextLanguage() {   // also in the middle of a talk: it goes on in the other language
+      if (open()) return language;
       language = languages[(languages.indexOf(language) + 1) % languages.length];
       try { localStorage.setItem(KEY, language); } catch (e) {}
       if (on) {
@@ -519,7 +586,7 @@ var makeTalker = (function () {
       if (on && ofPage(e.target) && e.target.closest('a')) e.preventDefault();
     }, true);
 
-    return { start: start, stop: stop, forget: forget, point: point, listening: function () { return on; }, nextLanguage: nextLanguage,
+    return { start: start, stop: stop, forget: forget, open: open, release: release, keepsOpen: HOLD, point: point, listening: function () { return on; }, nextLanguage: nextLanguage,
       talking: function () { return !!talk && !talk.ended; }, language: function () { return language; } };
   }
   return makeTalker;
