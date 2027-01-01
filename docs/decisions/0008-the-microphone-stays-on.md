@@ -9,7 +9,7 @@ On an iPhone the first talk works. After *Stop*, every later *Talk* starts the m
 
 ## Decision
 
-On an iPhone or iPad, *Stop* leaves the microphone open. What is said during the pause is thrown away. The bar says at the first pause that the microphone is on, and then shows *Mic on*, which turns it off. Closing the review turns it off too, and so does a pause of five minutes. Other devices close the microphone at *Stop*, as before.
+On an iPhone or iPad, *Stop* leaves the microphone open. What is said during the pause is thrown away. The button says *Pause* in place of *Stop*, and a line over the buttons says that the page is not writing and that closing the review turns the microphone off. A pause of five minutes turns it off too, and the bar says so. Other ways were tried or weighed: a button *Mic on* beside *Talk* confused Pietro, who tried it on 1 January 2027. It could be read as a state or as an order, and pressing it only left the next *Talk* without words. Other devices close the microphone at *Stop*, as before.
 
 The other way is to close it at *Stop* and tell the reader that only one talk is possible.
 

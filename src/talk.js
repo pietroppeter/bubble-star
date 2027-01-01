@@ -12,7 +12,7 @@
 //     say: function (text, warn) {},           what to show while it listens; warn when it hears nothing
 //     change: function (talk) {},              the talk so far, to keep: { at, language, lasted, taps, text }
 //     done: function (talk, problem) {},       it stopped; talk is null when nothing was said or tapped
-//     held: function (open) {},                the microphone is on during a pause, or no longer (see HOLD)
+//     held: function (open, late) {},          the microphone is on during a pause, or no longer (see HOLD); late when the pause was too long
 //     before: function () -> number            how many taps earlier talks of this page have, to count on from there
 //   });
 //   talker.start(); talker.stop(); talker.talking(); talker.language(); talker.nextLanguage();
@@ -186,17 +186,17 @@ var makeTalker = (function () {
     function hold() {
       var s = session;
       s.held = true;
-      clearTimeout(pausing); pausing = setTimeout(release, PAUSE);
+      clearTimeout(pausing); pausing = setTimeout(function () { release(true); }, PAUSE);
       if (options.held) options.held(true);
     }
-    function release() {
+    function release(late) {
       if (!HOLD) return;
       if (talk && !talk.ended) finish();
       clearTimeout(pausing);
       if (!holding()) return;
       closed = true;
       drop();
-      if (options.held) options.held(false);
+      if (options.held) options.held(false, late);
     }
     function resume() {   // the same recogniser goes on: what it says from here is new
       var s = session;

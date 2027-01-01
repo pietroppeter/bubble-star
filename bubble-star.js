@@ -77,13 +77,14 @@ background: var(--bs-paper); border: 1px solid var(--bs-line); white-space: pre-
 #bubble-star .bs-thumb { position: relative; }\n\
 #bubble-star .bs-thumb img { display: block; height: 4.5rem; width: auto; border: 1px solid var(--bs-line); }\n\
 #bubble-star .bs-thumb button { position: absolute; top: 0; right: 0; min-height: 32px; min-width: 32px; padding: 0; font-size: 1.1rem; }\n\
-#bubble-star .bs-bar [hidden], #bubble-star .bs-bar:not(.bs-talking) .bs-heard, #bubble-star .bs-bar:not(.bs-talking) .bs-while { display: none; }\n\
+#bubble-star .bs-bar [hidden], #bubble-star .bs-bar:not(.bs-talking):not(.bs-paused) .bs-heard, #bubble-star .bs-bar:not(.bs-talking) .bs-while { display: none; }\n\
 #bubble-star .bs-bar.bs-talking > :not(.bs-heard):not(.bs-while):not([data-do=\"talk\"]) { display: none; }\n\
 #bubble-star .bs-bar.bs-talking { width: min(22rem, calc(100vw - 20px)); flex-wrap: nowrap; }\n\
 #bubble-star .bs-bar .bs-heard { flex: 1; padding: .4rem 0 .4rem .7rem; line-height: 1.3; }\n\
 #bubble-star .bs-bar.bs-deaf { border-width: 3px; border-color: var(--bs-warning); }\n\
 #bubble-star .bs-bar.bs-deaf .bs-heard { font-weight: 700; }\n\
-#bubble-star .bs-bar .bs-mic { color: var(--bs-accent); font-weight: 700; }\n\
+#bubble-star .bs-bar.bs-paused { width: min(22rem, calc(100vw - 20px)); flex-wrap: wrap; justify-content: flex-end; }\n\
+#bubble-star .bs-bar.bs-paused .bs-heard { flex: 1 0 100%; box-sizing: border-box; padding: .5rem .7rem; border-bottom: 1px solid var(--bs-line); }\n\
 #bubble-star .bs-bar .bs-ask { font-weight: 700; border-right: 1px solid var(--bs-line); }\n\
 #bubble-star dialog:is(.bs-help, .bs-long) { width: min(26rem, calc(100vw - 2rem)); margin: auto; border: 1px solid var(--bs-ink); }\n\
 #bubble-star dialog:is(.bs-help, .bs-long) p, #bubble-star dialog:is(.bs-help, .bs-long) ul { margin: 0 0 .8rem; }\n\
@@ -120,7 +121,7 @@ html:not(.bs-pointing) #bubble-star .bs-dot, html:not(.bs-pointing) #bubble-star
 //     say: function (text, warn) {},           what to show while it listens; warn when it hears nothing
 //     change: function (talk) {},              the talk so far, to keep: { at, language, lasted, taps, text }
 //     done: function (talk, problem) {},       it stopped; talk is null when nothing was said or tapped
-//     held: function (open) {},                the microphone is on during a pause, or no longer (see HOLD)
+//     held: function (open, late) {},          the microphone is on during a pause, or no longer (see HOLD); late when the pause was too long
 //     before: function () -> number            how many taps earlier talks of this page have, to count on from there
 //   });
 //   talker.start(); talker.stop(); talker.talking(); talker.language(); talker.nextLanguage();
@@ -294,17 +295,17 @@ var makeTalker = (function () {
     function hold() {
       var s = session;
       s.held = true;
-      clearTimeout(pausing); pausing = setTimeout(release, PAUSE);
+      clearTimeout(pausing); pausing = setTimeout(function () { release(true); }, PAUSE);
       if (options.held) options.held(true);
     }
-    function release() {
+    function release(late) {
       if (!HOLD) return;
       if (talk && !talk.ended) finish();
       clearTimeout(pausing);
       if (!holding()) return;
       closed = true;
       drop();
-      if (options.held) options.held(false);
+      if (options.held) options.held(false, late);
     }
     function resume() {   // the same recogniser goes on: what it says from here is new
       var s = session;
@@ -1008,7 +1009,6 @@ function review(root, host) {
     '<button type="button" data-do="language" class="bs-while"></button>' +
     '<button type="button" data-do="told" class="bs-while">OK</button>' +
     '<button type="button" data-do="talk" aria-label="Talk about the page while you read it">Talk</button>' +
-    '<button type="button" data-do="mic" class="bs-mic" aria-label="The microphone is on. Turn it off">Mic on</button>' +
     '<button type="button" data-do="next" class="bs-count"></button>' +
     '<button type="button" data-do="export">Export</button>' +
     (page.send ? '<button type="button" data-do="send">Send</button>' : '') +   // the page names where a review goes
@@ -1041,7 +1041,6 @@ function review(root, host) {
     if (act === 'clear') { if (b.dataset.sure) clearAll(); else { b.dataset.sure = 'yes'; b.textContent = 'Clear all?'; } }
     if (act === 'talk') { if (talker.talking()) { talker.stop(); showTalk(); } else startTalk(); }
     if (act === 'language') { talker.nextLanguage(); showTalk(); }
-    if (act === 'mic') talker.release();
     if (act === 'told') { told = ''; bar.classList.remove('bs-deaf'); showTalk(); }
   });
   root.addEventListener('click', function (e) {   // a tap on marked words opens them, anywhere else closes
@@ -1074,7 +1073,7 @@ function review(root, host) {
   // part: talk
   // Talk, in the bar, listens while the reader scrolls and points at things (talk.js). The bar then shows the last words heard, the language, and
   // Stop. A talk is kept like the comments, one list per page and version, and goes in the same export.
-  var TALKS = 'bubble-star-talks:' + page.page + '@v', talks = read(TALKS + page.version), told = '', going = '', why = '', saidWhy = false;
+  var TALKS = 'bubble-star-talks:' + page.page + '@v', talks = read(TALKS + page.version), told = '', going = '';
   var talker = makeTalker({
     root: root,
     host: host,
@@ -1087,15 +1086,15 @@ function review(root, host) {
       return place({ title: found ? found.textContent.trim() : '', id: found ? found.id : '' }, figureOf(el));
     },
     say: function (text, warn) { bar.querySelector('.bs-heard').textContent = text; bar.classList.toggle('bs-deaf', !!warn); },
-    held: function (open) {   // the first pause says why the microphone is still on
-      if (open && !saidWhy) { saidWhy = true; why = 'Paused. The microphone stays on, or this phone would not hear you again. Nothing you say now is kept. Mic on turns it off.'; }
+    held: function (open, late) {
+      if (late) told = 'The microphone went off after five minutes. If your next Talk hears nothing, close the browser and open the page again: what you said is kept.';
       showTalk();
     },
     change: function (t) { keepTalk(t); },
     before: function () { return talks.reduce(function (n, t) { return n + t.taps; }, 0); },
     done: function (t, problem) {
       if (t) keepTalk(t); else talks = talks.filter(function (x) { return x.at !== going; });   // every tap was taken back
-      told = problem || why; why = '';
+      told = problem || '';
       bar.classList.toggle('bs-deaf', !!problem);
       showTalk(); show();
     }
@@ -1114,18 +1113,23 @@ function review(root, host) {
     talker.start();
     showTalk();
   }
+  var PAUSED = 'Paused, not writing. Closing the review turns the microphone off.';
   function showTalk() {
     var talking = talker.talking();
     bar.classList.toggle('bs-talking', talking || !!told);
     document.documentElement.classList.toggle('bs-pointing', talking);
-    bar.querySelector('[data-do="talk"]').textContent = talker.listening() ? 'Stop' : 'Talk';
+    // Where the microphone stays on, the button says Pause, and a line over the buttons says what a pause is. There is no button
+    // for the microphone: pressing it would only leave the next Talk without words.
+    var paused = !talking && !told && talker.open();
+    bar.classList.toggle('bs-paused', paused);
+    if (paused) bar.querySelector('.bs-heard').textContent = PAUSED;
+    bar.querySelector('[data-do="talk"]').textContent = !talker.listening() ? 'Talk' : talker.keepsOpen ? 'Pause' : 'Stop';
     bar.querySelector('[data-do="talk"]').classList.toggle('bs-stop', talker.listening());
     bar.querySelector('[data-do="told"]').hidden = talking;
     var b = bar.querySelector('[data-do="language"]'), language = talker.language();
     // where the microphone is never closed, the language is chosen before it is opened: then the button stands beside Talk
     b.hidden = (page.talkLanguages || '').indexOf(' ') < 0 || (talker.keepsOpen ? talker.open() : !talking);
     b.classList.toggle('bs-while', !talker.keepsOpen);
-    bar.querySelector('[data-do="mic"]').hidden = talking || !talker.open();
     b.textContent = language.slice(0, 2).toUpperCase();
     b.setAttribute('aria-label', 'Listening for ' + language + '. Change the language');
     if (told) bar.querySelector('.bs-heard').textContent = told;
