@@ -33,13 +33,15 @@ assert.equal(await page.textContent(does('language')), 'EN'); await page.tap(doe
 await shot('p1-before');
 await talk(); assert.match(await said(), /Listening/); assert.equal(await page.isVisible(does('language')), false, 'the language is chosen before');
 await hear(0, 'the first talk'); await page.tap(does('talk')); await rest(300); await hear(0, 'the first talk ends'); await rest(1100);   // words on their way at Stop
-assert.match(await said(), /microphone stays on/); await shot('p2-pause');
-await page.tap(does('told')); assert.ok(await page.isVisible(does('mic'))); await shot('p3-mic-on');
+// the pause says what it is, and hides no button
+assert.match(await said(), /^Paused, not writing/); assert.ok(await page.isVisible('.bs-heard')); await shot('p2-pause');
+for (const b of ['talk', 'add', 'export']) assert.ok(await page.isVisible(does(b)), b);
+assert.equal(await page.isVisible(does('told')), false); assert.equal(await page.textContent(does('talk')), 'Talk');
 // what is said in the pause is thrown away, and so is the part of a phrase that began in it
 await hear(0, 'the first talk ends and a secret'); await hear(1, 'another secret', true); await hear(2, 'quiet');
-await talk(); await hear(2, 'quiet the second talk'); await hear(2, 'quiet the second talk works', true); await hear(3, 'on and on', true);
+await talk(); assert.equal(await page.textContent(does('talk')), 'Pause'); await hear(2, 'quiet the second talk'); await hear(2, 'quiet the second talk works', true); await hear(3, 'on and on', true);
 assert.match(await said(), /on and on/);
-await stop(); assert.equal(await page.isVisible(does('told')), false, 'the reason is said once');
+await stop();
 await talk(); await hear(4, 'a third one', true); await stop();
 assert.equal(await cuts(), 0, 'the microphone was never closed'); assert.equal(await voices(), 1);
 const out = await text();
@@ -49,10 +51,17 @@ await page.tap(does('clear')); await page.tap(does('clear')); await talk(); awai
 assert.equal(await voices(), 1); const clean = await text(); assert.match(clean, /after clear/); assert.doesNotMatch(clean, /third/);
 // a reader who is silent at first does not lose the microphone
 await talk(); await rest(5600); assert.match(await said(), /No words yet/); assert.equal(await cuts(), 0); await hear(6, 'now I speak', true); assert.match(await said(), /now I speak/); await stop();
-// Mic on turns it off, and the next talk, if it hears nothing, says what to do
-await page.tap(does('mic')); assert.equal(await cuts(), 1); assert.equal(await page.isVisible(does('mic')), false);
+// closing the review turns it off, and the next talk, if it hears nothing, says what to do
+await page.tap('[data-bubble-star]'); await rest(100); assert.equal(await cuts(), 1); await page.tap('[data-bubble-star]'); await rest(100);
+assert.equal(await page.isVisible('.bs-heard'), false, 'no pause without a microphone');
 await talk(); await hear(0, 'lost'); await rest(5300); assert.match(await said(), /Close the browser/); await shot('p4-lost');
 // closing the review turns it off, also in the middle of a talk
 await page.tap('[data-bubble-star]'); await rest(100); assert.equal(await page.evaluate(() => window.voices.every(v => v.gone)), true);
+// a pause of five minutes turns it off, and the bar says so
+await page.clock.install(); await page.reload(); await page.clock.runFor(200);
+if (!await page.isVisible('.bs-bar')) await page.tap('[data-bubble-star]');
+await page.tap(does('talk')); await page.clock.runFor(100); await hear(0, 'before a long pause', true); await page.tap(does('talk')); await page.clock.runFor(1500);
+assert.match(await said(), /^Paused/); await page.clock.runFor(5 * 60 * 1000); assert.equal(await cuts(), 1);
+assert.match(await said(), /went off after five minutes/); await shot('p5-late'); await page.tap(does('told')); assert.equal(await page.isVisible('.bs-heard'), false);
 assert.deepEqual(errors, []);
 await browser.close(); console.log('phone: all passed');
