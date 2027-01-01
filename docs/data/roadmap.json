@@ -30,8 +30,6 @@
     { "title": "Answers that come back to the page", "from": "Pietro", "on": "31 Dec 2026",
       "what": "When a review goes to a [pan-pan](https://github.com/pietroppeter/pantelegrafo) server, the author's answers could appear on the page, beside the comments." },
     { "title": "The bar in the reader's language", "from": "Claude", "on": "31 Dec 2026",
-      "what": "The words of the bar and of its window are English only, also on a page in Italian." },
-    { "title": "Delete one talk", "from": "Claude", "on": "31 Dec 2026",
-      "what": "A comment can be deleted alone, a talk cannot: *Clear* deletes everything." }
+      "what": "The words of the bar and of its window are English only, also on a page in Italian." }
   ]
 }

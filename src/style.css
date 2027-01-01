@@ -10,7 +10,7 @@
   --bs-line: color-mix(in srgb, var(--bs-ink) 25%, var(--bs-paper)); --bs-muted: color-mix(in srgb, var(--bs-ink) 65%, var(--bs-paper)); }
 #bubble-star { all: initial; position: absolute; z-index: 2147483000; left: 0; top: 0; width: 0; height: 0; color: var(--bs-ink); font: 400 16px/1.45 var(--bs-font); }
 #bubble-star :not(svg, svg *) { all: revert; box-sizing: border-box; }
-#bubble-star [contenteditable] { -webkit-user-modify: read-write; }   /* what `revert` takes from it in Chrome and Safari */
+#bubble-star [contenteditable="true"] { -webkit-user-modify: read-write; }   /* what `revert` takes from it in Chrome and Safari */
 #bubble-star :not(svg *)[hidden] { display: none !important; }
 #bubble-star .bs-bubble { position: fixed; z-index: 45; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; padding: 0;
   color: var(--bs-ink); background: var(--bs-paper); border: 1px solid var(--bs-ink); cursor: pointer; touch-action: none; }
@@ -57,6 +57,7 @@ mark.bs-mark.bs-current { background: color-mix(in srgb, var(--bs-accent) 62%, t
 #bubble-star .bs-head .bs-danger { margin-left: auto; color: var(--bs-tap); }
 #bubble-star .bs-head [data-do="done"] { font-weight: 700; }
 #bubble-star .bs-panel .bs-note { border-width: 1px 0 0; min-height: 3.4rem; }
+#bubble-star .bs-panel .bs-note[contenteditable="false"] { max-height: 40vh; }   /* a talk is read, and no keyboard takes the room */
 #bubble-star .bs-panel .bs-note:focus { outline: 0; box-shadow: inset 3px 0 0 var(--bs-accent); }
 #bubble-star .bs-panel .bs-thumbs { padding: .5rem; }
 /* a screenshot, as large as the screen allows */

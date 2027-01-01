@@ -61,7 +61,7 @@ await page.tap(does('talk')); await rest(1350); await page.tap(does('export')); 
 assert.match(await text(), /### 1\. In “The second section” \(#second\), at 0:0\d[\s\S]*look here \[tap 1\][\s\S]*tap 1, at 0:0\d: the words “…The ⟦second⟧ section…”/);
 
 // a second visit keeps the comments; Clear and Close leave the page as it was
-await rest(500); await page.reload(); await rest(200); assert.ok(await page.isVisible('.bs-bar')); assert.equal(await page.textContent(does('next')), '2');
+await rest(500); await page.reload(); await rest(200); assert.ok(await page.isVisible('.bs-bar')); assert.equal(await page.textContent(does('next')), '3', 'two comments and a talk');
 await page.tap(does('export')); await page.tap(does('clear')); await page.tap(does('clear')); await page.tap(does('mode'));
 assert.ok(await page.isVisible('.bs-bubble')); assert.equal(await pageText(), before, 'the page is as it was');
 
