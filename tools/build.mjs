@@ -11,6 +11,7 @@ const made = `// Bubble Star ${version}: comment on any web page, by writing or 
 (function () {
 'use strict';
 var VERSION = ${JSON.stringify(version)};
+var BUILD = { commit: '', at: '' };   // filled in the copy that the site publishes (docs/all.nim)
 var STYLE = ${JSON.stringify(style).replaceAll('\\n', '\\n\\\n')};
 
 ${['talk', 'review', 'start'].map(f => read(`src/${f}.js`)).join('\n')}})();

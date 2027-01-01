@@ -57,7 +57,7 @@ await page.evaluate(() => document.getElementById('second').scrollIntoView()); a
 await page.tap(does('talk')); await rest(80); await page.evaluate(() => window.voice.hear('look here')); await rest(1300);
 const p = await box('#second'); await page.touchscreen.tap(p.x + 80, p.y + 15); await rest(50); const dot = await box('.bs-dot');
 assert.ok(Math.abs(dot.x + dot.width / 2 - p.x - 80) < 2 && Math.abs(dot.y + dot.height / 2 - p.y - 15) < 2, JSON.stringify([p, dot])); await shot('4-talk');
-await page.tap(does('talk')); await rest(150); await page.tap(does('export')); await rest(100);
+await page.tap(does('talk')); await rest(1350); await page.tap(does('told')); await page.tap(does('export')); await rest(100);
 assert.match(await text(), /### 1\. In “The second section” \(#second\), at 0:0\d[\s\S]*look here \[tap 1\][\s\S]*tap 1, at 0:0\d: the words “…The ⟦second⟧ section…”/);
 
 // a second visit keeps the comments; Clear and Close leave the page as it was

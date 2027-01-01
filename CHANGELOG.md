@@ -10,6 +10,7 @@ The first version as a library of its own, from the review mode of narry's site:
 - the star is level with the icons beside it, and no square flashes on a tap;
 - `data-old-page` brings along the comments of narry's older review mode;
 - `data-send` adds a button *Send*, which opens a new GitHub issue, or a page of your own, with the review in it;
-- *Stop*, then *Talk* again on an iPhone: the page no longer changes the browser's settings for sound, which left the next start without words;
+- *Stop*, then *Talk* again on an iPhone or iPad works: the microphone stays on during a pause, because Safari hears nothing after it was closed. The bar says so, and *Mic on* turns it off;
+- the window behind **?** and the export say which version and commit of Bubble Star is in use;
 - the export's format is `bubble-star/1`;
 - `bubble_star.nim` puts it on a nimib page.

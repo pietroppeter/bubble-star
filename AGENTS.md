@@ -13,11 +13,11 @@ Notes for coding agents, and people, that change this repository. Bubble Star is
 - What Safari on an iPhone does differently:
   - A tap on plain text gives no `click`, so taps are read from `pointerdown` and `pointerup`.
   - The keyboard pushes fixed elements out of sight. Places are taken from `visualViewport`.
-  - The microphone may say that it listens and give no words and no error ([WebKit bug 321436](https://bugs.webkit.org/show_bug.cgi?id=321436)). `talk.js` starts it again, warns in the bar, and writes in the export what the browser said.
+  - The microphone may say that it listens and give no words and no error ([WebKit bug 321436](https://bugs.webkit.org/show_bug.cgi?id=321436)). It happens at every start after a stop, also after a reload (Pietro's iPhone, Safari and Arc, 1 January 2027). So on an iPhone or iPad `talk.js` never closes the microphone between two talks (`HOLD`), and nothing may call `stop()` or `abort()` on a recogniser that has started, except to turn the microphone off.
 
 ## Tests
 
-- `npm test` checks that `bubble-star.js` is what `src/` gives, then runs four programs side by side in Chromium at a phone's size: `tests/bubble.mjs` (every button, and a stand-in for the voice), `tests/plain.mjs` (a page that has only the script tag, with styles that get in the way), `tests/send.mjs` (the button *Send*, with the two addresses answered on this computer) and, once the pages are built, `tests/site.mjs`.
+- `npm test` checks that `bubble-star.js` is what `src/` gives, then runs five programs side by side in Chromium at a phone's size: `tests/bubble.mjs` (every button, and a stand-in for the voice), `tests/phone.mjs` (Talk on an iPhone, where the microphone stays on), `tests/plain.mjs` (a page that has only the script tag, with styles that get in the way), `tests/send.mjs` (the button *Send*, with the two addresses answered on this computer) and, once the pages are built, `tests/site.mjs`.
 - The tests cannot hear a voice or show an iPhone's keyboard. Say so when a change touches them, and ask Pietro to try it.
 - `docs/mic-test.html` is a page to open on an iPhone, not a part of the library: it tries five ways of hearing a reader again after *Stop*, and gives the result as text.
 - Look at the pictures too: `node tests/bubble.mjs FOLDER` writes them. A wrong colour passes every test.

@@ -21,7 +21,10 @@ async function tryPage(file, source) {
   await page.tap('.bs-head [data-do="done"]'); await page.tap('.bs-bar [data-do="export"]'); await page.waitForTimeout(100);
   const out = await page.evaluate(() => navigator.clipboard.readText());
   assert.match(out, source, file + ': ' + out); assert.match(out, /A note\./);
-  const help = await page.getAttribute('.bs-help a', 'href'); await page.close(); return help;
+  if (!file.includes('nimib_page')) {   // the published script names its commit
+    assert.match(out, /made_with: "Bubble Star [\d.]+, commit [0-9a-f]{7,}"/); assert.match(await page.textContent('.bs-help .bs-build'), /^Version [\d.]+, commit [0-9a-f]{7,}, \d+ \w+ \d{4}/);
+  }
+  const help = await page.getAttribute('.bs-help .bs-actions a', 'href'); await page.close(); return help;
 }
 const pages = readdirSync(docs, { recursive: true }).filter(f => f.endsWith('index.html'));
 assert.ok(pages.length >= 8, pages.join());

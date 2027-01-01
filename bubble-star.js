@@ -4,6 +4,7 @@
 (function () {
 'use strict';
 var VERSION = "0.1.0";
+var BUILD = { commit: '', at: '' };   // filled in the copy that the site publishes (docs/all.nim)
 var STYLE = "#bubble-star, mark.bs-mark {\n\
 --bs-paper: var(--bubble-star-paper, #fffdf8); --bs-ink: var(--bubble-star-ink, #1f1f1f); --bs-accent: var(--bubble-star-accent, #f2b632);\n\
 --bs-tap: var(--bubble-star-tap, #a0309a); --bs-warning: var(--bubble-star-warning, #d9a91e);\n\
@@ -82,9 +83,11 @@ background: var(--bs-paper); border: 1px solid var(--bs-line); white-space: pre-
 #bubble-star .bs-bar .bs-heard { flex: 1; padding: .4rem 0 .4rem .7rem; line-height: 1.3; }\n\
 #bubble-star .bs-bar.bs-deaf { border-width: 3px; border-color: var(--bs-warning); }\n\
 #bubble-star .bs-bar.bs-deaf .bs-heard { font-weight: 700; }\n\
+#bubble-star .bs-bar .bs-mic { color: var(--bs-accent); font-weight: 700; }\n\
 #bubble-star .bs-bar .bs-ask { font-weight: 700; border-right: 1px solid var(--bs-line); }\n\
 #bubble-star dialog:is(.bs-help, .bs-long) { width: min(26rem, calc(100vw - 2rem)); margin: auto; border: 1px solid var(--bs-ink); }\n\
 #bubble-star dialog:is(.bs-help, .bs-long) p, #bubble-star dialog:is(.bs-help, .bs-long) ul { margin: 0 0 .8rem; }\n\
+#bubble-star .bs-build { font-size: .8rem; color: var(--bs-muted); }\n\
 #bubble-star .bs-name { display: flex; align-items: center; gap: .5rem; }\n\
 #bubble-star dialog:is(.bs-help, .bs-long) ul { padding-left: 1.2rem; }\n\
 #bubble-star dialog:is(.bs-help, .bs-long) a { color: var(--bs-ink); }\n\
@@ -117,11 +120,14 @@ html:not(.bs-pointing) #bubble-star .bs-dot, html:not(.bs-pointing) #bubble-star
 //     say: function (text, warn) {},           what to show while it listens; warn when it hears nothing
 //     change: function (talk) {},              the talk so far, to keep: { at, language, lasted, taps, text }
 //     done: function (talk, problem) {},       it stopped; talk is null when nothing was said or tapped
+//     held: function (open) {},                the microphone is on during a pause, or no longer (see HOLD)
 //     before: function () -> number            how many taps earlier talks of this page have, to count on from there
 //   });
 //   talker.start(); talker.stop(); talker.talking(); talker.language(); talker.nextLanguage();
 //   talker.listening()                         false while it waits for the last words after stop()
 //   talker.forget()                            the next start begins a new talk
+//   talker.open(); talker.release();           is such a microphone on, in a talk or in a pause; turn it off
+//   talker.keepsOpen                           this is a phone where the microphone stays on, and the language is chosen before it is opened
 //   talker.point(what, where, { x, y })        something else the reader pointed at, such as a selection
 //
 // After stop(), start() goes on with the same talk, as often as one likes: its taps keep their squares and
@@ -277,6 +283,46 @@ var makeTalker = (function () {
     var deaf = false, seen = [];   // the last start gave no words; what each recogniser since this start told us
     var worked = false, tries = 0, any = false;   // the microphone has worked on this page; starts that gave nothing; words since the last start
 
+    // HOLD. On an iPhone or iPad a recogniser that was stopped leaves every later one without words, in the same page and also after a
+    // reload (tried on Pietro's iPhone on 1 January 2027, in Safari 27.2 and in Arc, with docs/mic-test.html; WebKit bug 321436). One that is never
+    // closed hears on. So there stop() leaves the microphone open, and what is said during the pause is thrown away.
+    // Every browser on an iPhone is WebKit. An iPad says that it is a Mac, one with a touch screen.
+    var HOLD = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+    var PAUSE = 5 * 60 * 1000, pausing = 0, closed = false;   // the longest the microphone stays on in a pause; it was closed once
+    function open() { return !!(HOLD && session && session.started && !session.over); }
+    function holding() { return open() && !!session.held; }
+    function hold() {
+      var s = session;
+      s.held = true;
+      clearTimeout(pausing); pausing = setTimeout(release, PAUSE);
+      if (options.held) options.held(true);
+    }
+    function release() {
+      if (!HOLD) return;
+      if (talk && !talk.ended) finish();
+      clearTimeout(pausing);
+      if (!holding()) return;
+      closed = true;
+      drop();
+      if (options.held) options.held(false);
+    }
+    function resume() {   // the same recogniser goes on: what it says from here is new
+      var s = session;
+      clearTimeout(pausing);
+      s.held = false; s.phrases = []; s.kept = []; s.results = 0; s.speech = s.waited = false; s.told.push('again');
+      seen.push(s);
+      if (options.held) options.held(false);
+      options.say('Listening: scroll, speak, tap');
+      watch(s);
+    }
+    // A phrase may have begun before the pause ended, and its words come back with the next ones: they are cut off.
+    function fresh(s, i, text) {
+      var old = s.past[i], had = old ? plain(old) : [], has = plain(text);
+      if (!had.length || !has.length) return text;
+      if (had[0] !== has[0] && !(had.length >= 3 && holds(text, old))) return text;   // Safari began the phrase anew
+      return words(text).slice(had.length).join(' ');
+    }
+
     function now(t) { return (t || Date.now()) - talk.away; }   // the talk's own time, without its pauses
 
     function wrong(what) { if (talk) talk.trouble.push({ t: now(), what: what }); }
@@ -335,7 +381,7 @@ var makeTalker = (function () {
     }
 
     function listen() {
-      var mine = { phrases: [], kept: [], results: 0, began: Date.now(), help: '', told: [] };
+      var mine = { phrases: [], kept: [], past: [], results: 0, began: Date.now(), help: '', told: [] };
       session = mine;
       seen.push(mine); if (seen.length > 6) seen.splice(1, 1);
       var r = rec = new Recognition();
@@ -352,10 +398,17 @@ var makeTalker = (function () {
         if (on && !any && !seen.renewed) options.say('Listening: scroll, speak, tap');
       };
       r.onresult = function (e) {
-        if (!talk || mine !== session) return;
+        if (mine !== session) return;
+        if (!talk || mine.held || talk.ended) {   // said during a pause: not kept, only marked as past
+          for (var k = e.resultIndex; k < e.results.length; k++) mine.past[k] = e.results[k][0].transcript;
+          return;
+        }
         mine.results++; mine.started = worked = any = true;
         failures = tries = 0; last = Date.now();
-        for (var i = e.resultIndex; i < e.results.length; i++) heard(mine, i, e.results[i][0].transcript, e.results[i].isFinal);
+        for (var i = e.resultIndex; i < e.results.length; i++) {
+          heard(mine, i, fresh(mine, i, e.results[i][0].transcript), e.results[i].isFinal);
+          mine.latest = { i: i, text: e.results[i][0].transcript };
+        }
         keep();
       };
       r.onerror = function (e) {
@@ -376,6 +429,8 @@ var makeTalker = (function () {
       };
       r.onend = function () {   // it may stop by itself, after a silence: then it starts again
         if (mine !== session) return;
+        mine.over = true;
+        if (mine.held) { session = rec = null; clearTimeout(pausing); if (options.held) options.held(false); return; }
         if (!on) return finish(mine.help);
         if (!mine.results && Date.now() - mine.began < 1000) failures++;
         if (failures >= 4) return finish(mine.help || 'The browser keeps stopping the microphone. ' + AGAIN);
@@ -386,12 +441,15 @@ var makeTalker = (function () {
       // recogniser is tried, and if that is silent too the reader is told. The first start of a page
       // is left alone, because the browser may be asking for the microphone.
       if (worked) setTimeout(function () { if (mine === session && on && !mine.started) stuck(); }, 4000);
+      watch(mine);
+    }
+    function watch(mine) {
       // It may also say that it started, and then give no words however long one speaks. Nothing tells
       // that from a reader who is silent, so a new one is tried, once, and then the reader is told.
       setTimeout(function check() {
         if (mine !== session || !on || mine.results || !mine.started) return;
         if (mine.speech && !mine.waited) { mine.waited = true; setTimeout(check, 3000); return; }   // words may be on their way
-        if (seen.renewed) { unheard(); return; }
+        if (seen.renewed || HOLD) { unheard(); return; }   // on an iPhone a new one would hear less
         seen.renewed = true;
         if (!any) options.say('No words yet. Trying the microphone again…', true);
         drop();
@@ -399,6 +457,7 @@ var makeTalker = (function () {
       }, 5000);
     }
     var AGAIN = 'Press Talk to try again. If it stays silent, reload the page: what you said is kept.';
+    var LOST = 'No words are coming. This phone may not hear again after its microphone was turned off. Close the browser and open the page again: what you said is kept.';
     function stuck() {
       wrong('the microphone did not answer');
       if (++tries >= 2) return finish('The microphone did not start. ' + AGAIN);
@@ -407,6 +466,10 @@ var makeTalker = (function () {
       setTimeout(function () { if (on && !session) listen(); }, 300);
     }
     function unheard() {
+      if (HOLD) {
+        if (!any) options.say(closed ? LOST : 'No words yet. If you are speaking, the microphone does not hear you.', true);
+        return;
+      }
       if (any) { options.say('No new words for a while. If you are speaking, press Stop, then Talk.'); return; }
       deaf = true;
       options.say('No words are coming. If you are speaking, press Stop, then Talk.', true);
@@ -458,8 +521,9 @@ var makeTalker = (function () {
       on = true;
       look();
       options.say('Starting the microphone…');
-      waiting = setTimeout(function () { if (on && !any) options.say('No words yet. If you are speaking, press Stop, then Talk.', true); }, 11000);
-      if (deaf) { deaf = false; session = null; reopen(listen); } else listen();
+      waiting = setTimeout(function () { if (on && !any && !HOLD) options.say('No words yet. If you are speaking, press Stop, then Talk.', true); }, 11000);
+      if (holding()) resume();
+      else if (deaf) { deaf = false; session = null; reopen(listen); } else listen();
     }
 
     function stop() {
@@ -470,6 +534,7 @@ var makeTalker = (function () {
       on = false;
       if (!session) return finish();   // between two recognisers there are no last words to wait for
       options.say('Waiting for the last words…');
+      if (open()) { ending = setTimeout(function () { finish(); }, 1200); return; }
       try { rec.stop(); } catch (e) {}
       ending = setTimeout(function () { finish(); }, 2000);
     }
@@ -481,11 +546,15 @@ var makeTalker = (function () {
       var silent = Math.round((Date.now() - last) / 1000);
       if (!problem && silent >= 10) wrong('no words had come for ' + silent + ' seconds (' + history() + ')');
       if (!problem && silent >= 5 && !any && Recognition) {
-        deaf = true;
-        problem = 'No words were heard. If you were speaking, press Talk again. If that does not help, reload the page: your taps are kept.';
+        deaf = !HOLD;
+        problem = HOLD ? 'No words were heard. If you were speaking, close the browser and open the page again: your taps are kept.' :
+          'No words were heard. If you were speaking, press Talk again. If that does not help, reload the page: your taps are kept.';
       }
       on = false; talk.ended = now(); talk.stopped = Date.now();
-      drop();
+      if (open() && !session.help) {
+        if (session.latest) session.past[session.latest.i] = session.latest.text;
+        hold();
+      } else drop();
       options.done(made(), problem || '');
     }
 
@@ -496,6 +565,7 @@ var makeTalker = (function () {
     }
 
     function nextLanguage() {   // also in the middle of a talk: it goes on in the other language
+      if (open()) return language;
       language = languages[(languages.indexOf(language) + 1) % languages.length];
       try { localStorage.setItem(KEY, language); } catch (e) {}
       if (on) {
@@ -624,7 +694,7 @@ var makeTalker = (function () {
       if (on && ofPage(e.target) && e.target.closest('a')) e.preventDefault();
     }, true);
 
-    return { start: start, stop: stop, forget: forget, point: point, listening: function () { return on; }, nextLanguage: nextLanguage,
+    return { start: start, stop: stop, forget: forget, open: open, release: release, keepsOpen: HOLD, point: point, listening: function () { return on; }, nextLanguage: nextLanguage,
       talking: function () { return !!talk && !talk.ended; }, language: function () { return language; } };
   }
   return makeTalker;
@@ -854,9 +924,9 @@ function review(root, host) {
     toggle.setAttribute('aria-pressed', on ? 'true' : 'false');
     toggle.hidden = own && (on || page.button === 'none');   // the bar takes the place of the floating one
     bar.hidden = !on;
-    if (on) drawAll(); else { if (talker.listening()) talker.stop(); leave(); unmarkAll(); pending = null; }
+    if (on) drawAll(); else { if (talker.listening() && !talker.keepsOpen) talker.stop(); talker.release(); leave(); unmarkAll(); pending = null; }
     putAll();
-    show();
+    show(); showTalk();
     if (on && !explained()) explain();
   }
 
@@ -938,6 +1008,7 @@ function review(root, host) {
     '<button type="button" data-do="language" class="bs-while"></button>' +
     '<button type="button" data-do="told" class="bs-while">OK</button>' +
     '<button type="button" data-do="talk" aria-label="Talk about the page while you read it">Talk</button>' +
+    '<button type="button" data-do="mic" class="bs-mic" aria-label="The microphone is on. Turn it off">Mic on</button>' +
     '<button type="button" data-do="next" class="bs-count"></button>' +
     '<button type="button" data-do="export">Export</button>' +
     (page.send ? '<button type="button" data-do="send">Send</button>' : '') +   // the page names where a review goes
@@ -970,6 +1041,7 @@ function review(root, host) {
     if (act === 'clear') { if (b.dataset.sure) clearAll(); else { b.dataset.sure = 'yes'; b.textContent = 'Clear all?'; } }
     if (act === 'talk') { if (talker.talking()) { talker.stop(); showTalk(); } else startTalk(); }
     if (act === 'language') { talker.nextLanguage(); showTalk(); }
+    if (act === 'mic') talker.release();
     if (act === 'told') { told = ''; bar.classList.remove('bs-deaf'); showTalk(); }
   });
   root.addEventListener('click', function (e) {   // a tap on marked words opens them, anywhere else closes
@@ -1002,7 +1074,7 @@ function review(root, host) {
   // part: talk
   // Talk, in the bar, listens while the reader scrolls and points at things (talk.js). The bar then shows the last words heard, the language, and
   // Stop. A talk is kept like the comments, one list per page and version, and goes in the same export.
-  var TALKS = 'bubble-star-talks:' + page.page + '@v', talks = read(TALKS + page.version), told = '', going = '';
+  var TALKS = 'bubble-star-talks:' + page.page + '@v', talks = read(TALKS + page.version), told = '', going = '', why = '', saidWhy = false;
   var talker = makeTalker({
     root: root,
     host: host,
@@ -1015,11 +1087,15 @@ function review(root, host) {
       return place({ title: found ? found.textContent.trim() : '', id: found ? found.id : '' }, figureOf(el));
     },
     say: function (text, warn) { bar.querySelector('.bs-heard').textContent = text; bar.classList.toggle('bs-deaf', !!warn); },
+    held: function (open) {   // the first pause says why the microphone is still on
+      if (open && !saidWhy) { saidWhy = true; why = 'Paused. The microphone stays on, or this phone would not hear you again. Nothing you say now is kept. Mic on turns it off.'; }
+      showTalk();
+    },
     change: function (t) { keepTalk(t); },
     before: function () { return talks.reduce(function (n, t) { return n + t.taps; }, 0); },
     done: function (t, problem) {
       if (t) keepTalk(t); else talks = talks.filter(function (x) { return x.at !== going; });   // every tap was taken back
-      told = problem;
+      told = problem || why; why = '';
       bar.classList.toggle('bs-deaf', !!problem);
       showTalk(); show();
     }
@@ -1046,7 +1122,10 @@ function review(root, host) {
     bar.querySelector('[data-do="talk"]').classList.toggle('bs-stop', talker.listening());
     bar.querySelector('[data-do="told"]').hidden = talking;
     var b = bar.querySelector('[data-do="language"]'), language = talker.language();
-    b.hidden = !talking || (page.talkLanguages || '').indexOf(' ') < 0;
+    // where the microphone is never closed, the language is chosen before it is opened: then the button stands beside Talk
+    b.hidden = (page.talkLanguages || '').indexOf(' ') < 0 || (talker.keepsOpen ? talker.open() : !talking);
+    b.classList.toggle('bs-while', !talker.keepsOpen);
+    bar.querySelector('[data-do="mic"]').hidden = talking || !talker.open();
     b.textContent = language.slice(0, 2).toUpperCase();
     b.setAttribute('aria-label', 'Listening for ' + language + '. Change the language');
     if (told) bar.querySelector('.bs-heard').textContent = told;
@@ -1291,7 +1370,7 @@ function review(root, host) {
       'exported: ' + yaml(new Date().toISOString()),
       'comments: ' + list.length,
       'talks: ' + spoken.length,
-      'made_with: ' + yaml('Bubble Star ' + VERSION)];
+      'made_with: ' + yaml('Bubble Star ' + VERSION + (BUILD.commit ? ', commit ' + BUILD.commit : ''))];
     // only what the page said of itself, before the date
     ['commit', 'version', 'source'].forEach(function (name) { if (page[name]) out.splice(6, 0, name + ': ' + yaml(page[name])); });
     out.push('```', '');
@@ -1438,9 +1517,19 @@ function review(root, host) {
     '<li><b>Export</b>: copy all your comments, to send them. It appears after your first one.</li>' +
     (page.send ? '<li><b>Send</b>: open them in a new tab, where you can read them once more and send them to the author.</li>' : '') + '</ul>' +
     '<p>You can drag the bar out of the way.</p>' +
+    '<p class="bs-build"></p>' +
     '<div class="bs-actions"><a target="_blank" rel="noopener">How it works</a><button class="bs-save">Got it</button></div></form>';
   host.appendChild(help);
-  if (page.help !== 'none') help.querySelector('a').href = page.help; else help.querySelector('a').remove();
+  if (page.help !== 'none') help.querySelector('.bs-actions a').href = page.help; else help.querySelector('.bs-actions a').remove();
+  // which Bubble Star this is, because a browser may keep an older one for some minutes
+  var build = help.querySelector('.bs-build');
+  build.textContent = 'Version ' + VERSION;
+  if (BUILD.commit) {
+    var commit = document.createElement('a');
+    commit.href = 'https://github.com/pietroppeter/bubble-star/commit/' + BUILD.commit; commit.target = '_blank'; commit.rel = 'noopener';
+    commit.textContent = 'commit ' + BUILD.commit;
+    build.append(', ', commit, ', ' + new Date(BUILD.at).toLocaleString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }));
+  }
   help.addEventListener('click', function (e) { if (e.target === help) help.close(); });   // beside the window
   function explained() {
     try { return known || localStorage.getItem(HELPED) === '1'; } catch (e) { return known; }

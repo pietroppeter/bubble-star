@@ -17,7 +17,7 @@ nbText: """
 <script src="https://pietroppeter.github.io/bubble-star/bubble-star.js" defer></script>
 ```
 
-This address always gives the newest version. To choose when it changes, copy [bubble-star.js](https://github.com/pietroppeter/bubble-star/blob/main/bubble-star.js) beside your pages and load your copy. It is one file with no dependencies, and it needs no build step.
+This address always gives the newest version, which may reach a reader up to ten minutes after it is published, because browsers keep a copy. The **?** of the bar says which one is in use, with its commit, and so does the line `made_with` of an export. To choose when it changes, copy [bubble-star.js](https://github.com/pietroppeter/bubble-star/blob/main/bubble-star.js) beside your pages and load your copy. It is one file with no dependencies, and it needs no build step.
 
 The bubble floats in the bottom right corner, and a reader can drag it. A link that ends in `?review` opens the page with the review already open, which is handy for a page you want somebody to comment on.
 

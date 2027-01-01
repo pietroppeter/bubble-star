@@ -222,9 +222,9 @@ function review(root, host) {
     toggle.setAttribute('aria-pressed', on ? 'true' : 'false');
     toggle.hidden = own && (on || page.button === 'none');   // the bar takes the place of the floating one
     bar.hidden = !on;
-    if (on) drawAll(); else { if (talker.listening()) talker.stop(); leave(); unmarkAll(); pending = null; }
+    if (on) drawAll(); else { if (talker.listening() && !talker.keepsOpen) talker.stop(); talker.release(); leave(); unmarkAll(); pending = null; }
     putAll();
-    show();
+    show(); showTalk();
     if (on && !explained()) explain();
   }
 
@@ -306,6 +306,7 @@ function review(root, host) {
     '<button type="button" data-do="language" class="bs-while"></button>' +
     '<button type="button" data-do="told" class="bs-while">OK</button>' +
     '<button type="button" data-do="talk" aria-label="Talk about the page while you read it">Talk</button>' +
+    '<button type="button" data-do="mic" class="bs-mic" aria-label="The microphone is on. Turn it off">Mic on</button>' +
     '<button type="button" data-do="next" class="bs-count"></button>' +
     '<button type="button" data-do="export">Export</button>' +
     (page.send ? '<button type="button" data-do="send">Send</button>' : '') +   // the page names where a review goes
@@ -338,6 +339,7 @@ function review(root, host) {
     if (act === 'clear') { if (b.dataset.sure) clearAll(); else { b.dataset.sure = 'yes'; b.textContent = 'Clear all?'; } }
     if (act === 'talk') { if (talker.talking()) { talker.stop(); showTalk(); } else startTalk(); }
     if (act === 'language') { talker.nextLanguage(); showTalk(); }
+    if (act === 'mic') talker.release();
     if (act === 'told') { told = ''; bar.classList.remove('bs-deaf'); showTalk(); }
   });
   root.addEventListener('click', function (e) {   // a tap on marked words opens them, anywhere else closes
@@ -370,7 +372,7 @@ function review(root, host) {
   // part: talk
   // Talk, in the bar, listens while the reader scrolls and points at things (talk.js). The bar then shows the last words heard, the language, and
   // Stop. A talk is kept like the comments, one list per page and version, and goes in the same export.
-  var TALKS = 'bubble-star-talks:' + page.page + '@v', talks = read(TALKS + page.version), told = '', going = '';
+  var TALKS = 'bubble-star-talks:' + page.page + '@v', talks = read(TALKS + page.version), told = '', going = '', why = '', saidWhy = false;
   var talker = makeTalker({
     root: root,
     host: host,
@@ -383,11 +385,15 @@ function review(root, host) {
       return place({ title: found ? found.textContent.trim() : '', id: found ? found.id : '' }, figureOf(el));
     },
     say: function (text, warn) { bar.querySelector('.bs-heard').textContent = text; bar.classList.toggle('bs-deaf', !!warn); },
+    held: function (open) {   // the first pause says why the microphone is still on
+      if (open && !saidWhy) { saidWhy = true; why = 'Paused. The microphone stays on, or this phone would not hear you again. Nothing you say now is kept. Mic on turns it off.'; }
+      showTalk();
+    },
     change: function (t) { keepTalk(t); },
     before: function () { return talks.reduce(function (n, t) { return n + t.taps; }, 0); },
     done: function (t, problem) {
       if (t) keepTalk(t); else talks = talks.filter(function (x) { return x.at !== going; });   // every tap was taken back
-      told = problem;
+      told = problem || why; why = '';
       bar.classList.toggle('bs-deaf', !!problem);
       showTalk(); show();
     }
@@ -414,7 +420,10 @@ function review(root, host) {
     bar.querySelector('[data-do="talk"]').classList.toggle('bs-stop', talker.listening());
     bar.querySelector('[data-do="told"]').hidden = talking;
     var b = bar.querySelector('[data-do="language"]'), language = talker.language();
-    b.hidden = !talking || (page.talkLanguages || '').indexOf(' ') < 0;
+    // where the microphone is never closed, the language is chosen before it is opened: then the button stands beside Talk
+    b.hidden = (page.talkLanguages || '').indexOf(' ') < 0 || (talker.keepsOpen ? talker.open() : !talking);
+    b.classList.toggle('bs-while', !talker.keepsOpen);
+    bar.querySelector('[data-do="mic"]').hidden = talking || !talker.open();
     b.textContent = language.slice(0, 2).toUpperCase();
     b.setAttribute('aria-label', 'Listening for ' + language + '. Change the language');
     if (told) bar.querySelector('.bs-heard').textContent = told;
@@ -659,7 +668,7 @@ function review(root, host) {
       'exported: ' + yaml(new Date().toISOString()),
       'comments: ' + list.length,
       'talks: ' + spoken.length,
-      'made_with: ' + yaml('Bubble Star ' + VERSION)];
+      'made_with: ' + yaml('Bubble Star ' + VERSION + (BUILD.commit ? ', commit ' + BUILD.commit : ''))];
     // only what the page said of itself, before the date
     ['commit', 'version', 'source'].forEach(function (name) { if (page[name]) out.splice(6, 0, name + ': ' + yaml(page[name])); });
     out.push('```', '');
@@ -806,9 +815,19 @@ function review(root, host) {
     '<li><b>Export</b>: copy all your comments, to send them. It appears after your first one.</li>' +
     (page.send ? '<li><b>Send</b>: open them in a new tab, where you can read them once more and send them to the author.</li>' : '') + '</ul>' +
     '<p>You can drag the bar out of the way.</p>' +
+    '<p class="bs-build"></p>' +
     '<div class="bs-actions"><a target="_blank" rel="noopener">How it works</a><button class="bs-save">Got it</button></div></form>';
   host.appendChild(help);
-  if (page.help !== 'none') help.querySelector('a').href = page.help; else help.querySelector('a').remove();
+  if (page.help !== 'none') help.querySelector('.bs-actions a').href = page.help; else help.querySelector('.bs-actions a').remove();
+  // which Bubble Star this is, because a browser may keep an older one for some minutes
+  var build = help.querySelector('.bs-build');
+  build.textContent = 'Version ' + VERSION;
+  if (BUILD.commit) {
+    var commit = document.createElement('a');
+    commit.href = 'https://github.com/pietroppeter/bubble-star/commit/' + BUILD.commit; commit.target = '_blank'; commit.rel = 'noopener';
+    commit.textContent = 'commit ' + BUILD.commit;
+    build.append(', ', commit, ', ' + new Date(BUILD.at).toLocaleString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }));
+  }
   help.addEventListener('click', function (e) { if (e.target === help) help.close(); });   // beside the window
   function explained() {
     try { return known || localStorage.getItem(HELPED) === '1'; } catch (e) { return known; }
