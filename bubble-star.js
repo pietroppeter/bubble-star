@@ -86,6 +86,10 @@ background: var(--bs-paper); border: 1px solid var(--bs-line); white-space: pre-
 #bubble-star .bs-bar.bs-deaf .bs-heard { font-weight: 700; }\n\
 #bubble-star .bs-bar.bs-paused { width: min(22rem, calc(100vw - 20px)); flex-wrap: wrap; justify-content: flex-end; }\n\
 #bubble-star .bs-bar.bs-paused .bs-heard { flex: 1 0 100%; box-sizing: border-box; padding: .5rem .7rem; border-bottom: 1px solid var(--bs-line); }\n\
+#bubble-star .bs-bar.bs-elsewhere:not(.bs-talking) { max-width: min(22rem, calc(100vw - 20px)); flex-wrap: wrap; justify-content: flex-end; }\n\
+#bubble-star .bs-bar .bs-others { flex: 1 0 100%; box-sizing: border-box; padding: .5rem .7rem; line-height: 1.3; border-bottom: 1px solid var(--bs-line); }\n\
+#bubble-star .bs-bar .bs-others a { color: var(--bs-ink); }\n\
+#bubble-star .bs-head .bs-danger[data-sure] { background: var(--bs-tap); color: var(--bs-paper); font-weight: 700; }\n\
 #bubble-star .bs-bar .bs-ask { font-weight: 700; border-right: 1px solid var(--bs-line); }\n\
 #bubble-star dialog:is(.bs-help, .bs-long) { width: min(26rem, calc(100vw - 2rem)); margin: auto; border: 1px solid var(--bs-ink); }\n\
 #bubble-star dialog:is(.bs-help, .bs-long) p, #bubble-star dialog:is(.bs-help, .bs-long) ul { margin: 0 0 .8rem; }\n\
@@ -289,6 +293,13 @@ var makeTalker = (function () {
     // Every browser on an iPhone is WebKit. An iPad says that it is a Mac, one with a touch screen.
     var HOLD = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
     var PAUSE = 5 * 60 * 1000, pausing = 0, closed = false;   // the longest the microphone stays on in a pause; it was closed once
+    // After a reload the phone is as deaf as before it, and this page cannot ask: so the time the microphone was last on is kept in the
+    // browser. Nobody can tell whether the browser was closed since, which repairs it: soon after, Talk says at once that it may hear nothing,
+    // and later only when no words come.
+    var LASTON = 'bubble-star-microphone', SOON = 30 * 60 * 1000, used = 0;
+    if (HOLD) { try { used = +localStorage.getItem(LASTON) || 0; } catch (e) {} closed = Date.now() - used < SOON; }
+    function use() { if (HOLD) try { localStorage.setItem(LASTON, String(Date.now())); } catch (e) {} }
+    if (HOLD) window.addEventListener('pagehide', function () { if (open()) use(); });
     function open() { return !!(HOLD && session && session.started && !session.over); }
     function holding() { return open() && !!session.held; }
     function hold() {
@@ -302,7 +313,7 @@ var makeTalker = (function () {
       if (talk && !talk.ended) finish();
       clearTimeout(pausing);
       if (!holding()) return;
-      closed = true;
+      closed = true; use();
       drop();
       if (options.held) options.held(false, late);
     }
@@ -393,7 +404,7 @@ var makeTalker = (function () {
       });
       r.onstart = r.onaudiostart = function () {
         if (mine !== session) return;
-        mine.started = worked = true;
+        mine.started = worked = true; use();
         if (on && !any && !seen.renewed) options.say(HOLD && closed ? MAYBE : 'Listening: scroll, speak, tap', HOLD && closed);
       };
       r.onresult = function (e) {
@@ -468,7 +479,7 @@ var makeTalker = (function () {
     }
     function unheard() {
       if (HOLD) {
-        if (!any) options.say(closed ? LOST : 'No words yet. If you are speaking, the microphone does not hear you.', true);
+        if (!any) options.say(closed || used ? LOST : 'No words yet. If you are speaking, the microphone does not hear you.', true);
         return;
       }
       if (any) { options.say('No new words for a while. If you are speaking, press Stop, then Talk.'); return; }
@@ -834,6 +845,7 @@ function review(root, host) {
   }
   function save() {
     copiedAll = false;
+    here();
     try {
       localStorage.setItem(KEY, JSON.stringify(notes.map(function (n) {
         return { id: n.id, quote: n.quote, prefix: n.prefix, suffix: n.suffix,
@@ -864,6 +876,23 @@ function review(root, host) {
       localStorage.setItem(MOVED, '1');
     }
   } catch (e) {}   // no room for a copy: the old ones are still there, and the next visit tries again
+  // For the bar of another page of this site: where the comments of this one are. What was sent is remembered too, each comment and talk
+  // with a short sign of its words, so that one changed afterwards counts as new.
+  var WHERE = 'bubble-star-where:', SENT = 'bubble-star-sent:', placed = false;
+  function here() {
+    if (placed) return;
+    try { localStorage.setItem(WHERE + page.page, JSON.stringify({ path: location.pathname, title: page.title })); placed = true; } catch (e) {}
+  }
+  function object(key) {
+    try { return JSON.parse(localStorage.getItem(key)) || {}; } catch (e) { return {}; }
+  }
+  function sign(x) {
+    var t = (x.text || '') + '|' + (x.images || []).length, h = 0;
+    for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0;
+    return t.length + '.' + h;
+  }
+  function wasSent(marks, x) { return marks[x.id || x.at] === sign(x); }
+  var sentMarks = object(SENT + page.page);
   var notes = read(KEY).filter(function (n) { return !empty(n); });   // one left open and empty is not a comment
   var current = -1, full = false, on = false;
   var copiedAll = false;   // nothing changed since the last export
@@ -985,7 +1014,7 @@ function review(root, host) {
   bar.setAttribute('role', 'toolbar');
   bar.setAttribute('aria-label', 'Review mode');
   bar.innerHTML =
-    '<span class="bs-heard" aria-live="polite"></span>' +
+    '<span class="bs-heard" aria-live="polite"></span><span class="bs-others" hidden></span>' +
     (own ? '<button type="button" data-do="mode" aria-label="Close review">×</button>' : '') +   // a button of the page's own closes it too
     '<button type="button" data-do="help" class="bs-ask" aria-label="What is this bar?">?</button>' +
     '<button type="button" data-do="add" class="bs-add">Note</button>' +
@@ -1042,6 +1071,9 @@ function review(root, host) {
     if (exporting) c.dataset.full = 'yes'; else delete c.dataset.full;
     c.setAttribute('aria-label', exporting ? 'Storage full: export' : [notes.length && counted(notes.length, 'comment'), talks.length && counted(talks.length, 'talk')].filter(Boolean).join(' and ') + ': open the first');
     bar.querySelectorAll('[data-do="export"], [data-do="send"]').forEach(function (b) { b.hidden = nothing; });
+    var send = bar.querySelector('[data-do="send"]');
+    if (send) send.textContent = nothing || unsent() ? 'Send' : 'Send again';
+    showOthers(nothing || copiedAll);
     var clear = bar.querySelector('.bs-clear');
     clear.hidden = !copiedAll;
     clear.textContent = 'Clear';
@@ -1052,6 +1084,40 @@ function review(root, host) {
     add.setAttribute('aria-label', pending ? 'Comment on the selected text' : 'Comment on the whole page');
     sheet.querySelector('.bs-which').textContent = (current + 1) + ' of ' + items().length;
     sheet.querySelectorAll('[data-do="prev"], [data-do="next"]').forEach(function (b) { b.disabled = items().length < 2; });
+  }
+
+  // The comments a reader left on other pages of this site, and neither copied nor sent, are said in a line over the buttons, with a link to
+  // the page of the latest: when this page has nothing of its own, and after Export or Send, when a reader may think that all is done.
+  function elsewhere() {
+    var found = {};
+    try {
+      Object.keys(localStorage).forEach(function (k) {
+        [PREFIX, 'bubble-star-talks:'].forEach(function (start, i) {
+          var name = k.slice(start.length, k.lastIndexOf('@v'));
+          if (k.indexOf(start) !== 0 || name === page.page) return;
+          var p = found[name] = found[name] || { count: 0, last: '', since: localStorage.getItem('bubble-star-copied:' + name) || '', sent: object(SENT + name), where: object(WHERE + name) };
+          read(k).forEach(function (x) {
+            if (!(i || !empty(x)) || !(x.at > p.since) || wasSent(p.sent, x)) return;
+            p.count++;
+            if (x.at > p.last) p.last = x.at;
+          });
+        });
+      });
+    } catch (e) {}
+    return Object.keys(found).map(function (name) { return found[name]; })
+      .filter(function (p) { return p.count && /^\/(?!\/)/.test(p.where.path || ''); })   // one left before the address was kept has none until its page is opened
+      .sort(function (a, b) { return a.last < b.last ? 1 : -1; });
+  }
+  function showOthers(may) {
+    var line = bar.querySelector('.bs-others'), all = may ? elsewhere() : [];
+    line.hidden = !all.length;
+    bar.classList.toggle('bs-elsewhere', !!all.length);
+    line.textContent = '';
+    if (!all.length) return;
+    var a = document.createElement('a'), rest = all.slice(1).reduce(function (n, p) { return n + p.count; }, 0);
+    a.href = all[0].where.path + '?review';
+    a.textContent = all[0].where.title || all[0].where.path;
+    line.append('Also waiting: ' + all[0].count + ' on ', a, rest ? ', and ' + rest + ' on ' + (all.length > 2 ? 'other pages' : 'another page') : '');
   }
 
   // part: talk
@@ -1085,7 +1151,7 @@ function review(root, host) {
   });
   function counted(n, what) { return n + ' ' + what + (n === 1 ? '' : 's'); }
   function keepTalk(t) {   // the talk that is going on takes its own place in the list
-    copiedAll = false; going = t.at;
+    copiedAll = false; going = t.at; here();
     talks = talks.filter(function (x) { return x.at !== t.at; }).concat([t]);
     try { localStorage.setItem(TALKS + page.version, JSON.stringify(talks)); full = false; } catch (e) { full = true; }
   }
@@ -1180,9 +1246,18 @@ function review(root, host) {
     if (b.dataset.do === 'prev') step(-1);
     if (b.dataset.do === 'next') step(1);
     var item = items()[current];
-    if (b.dataset.do === 'delete' && item) { if (current < notes.length) remove(item); else removeTalk(item); }
+    if (b.dataset.do === 'delete' && item) {   // what has words in it goes at the second press
+      if (!b.dataset.sure && (current >= notes.length || !empty(item))) { askDelete(true); return; }
+      if (current < notes.length) remove(item); else removeTalk(item);
+    }
     if (b.dataset.do === 'done') leave();
   });
+  function askDelete(sure) {
+    var b = sheet.querySelector('.bs-danger'), what = current >= notes.length ? 'this talk' : 'this comment';
+    if (sure) b.dataset.sure = 'yes'; else delete b.dataset.sure;
+    b.textContent = sure ? 'Delete?' : 'Delete';
+    b.setAttribute('aria-label', 'Delete ' + what + (sure ? '? Press again to delete it' : ''));
+  }
   noteBox.addEventListener('focus', function () {   // the keyboard takes a moment to rise: follow it, then show the words
     var until = Date.now() + 700;
     (function follow() { putAll(); if (Date.now() < until) requestAnimationFrame(follow); else keepInView(); })();
@@ -1207,7 +1282,7 @@ function review(root, host) {
     var ms = root.querySelectorAll('mark.bs-mark[data-id="' + n.id + '"]');
     ms.forEach(function (m) { m.classList.add('bs-current'); });
     sheet.querySelector('.bs-whole').textContent = spoken ? 'talk, ' + n.lasted : n.quote ? '' : 'whole page';
-    sheet.querySelector('.bs-danger').setAttribute('aria-label', spoken ? 'Delete this talk' : 'Delete this comment');
+    askDelete(false);
     noteBox.contentEditable = spoken ? 'false' : 'true';
     noteBox.setAttribute('aria-readonly', spoken);
     noteBox.setAttribute('aria-label', spoken ? 'Talk' : 'Comment');
@@ -1258,6 +1333,7 @@ function review(root, host) {
     var n = notes[current];
     if (!n) return;
     n.text = noteBox.innerText.trim();
+    askDelete(false);
     save();
     show();
   });
@@ -1361,7 +1437,7 @@ function review(root, host) {
     return (section && section.title ? 'In “' + section.title + '”' + (section.id ? ' (#' + section.id + ')' : '') : 'At the top') +
       (number ? ', section ' + number : '') + (figure ? ', figure ' + figure : '');
   }
-  function exportText(list, spoken) {
+  function exportText(list, spoken, before) {
     // a chat shows a pasted text as Markdown: a yaml fence is a tidy box under the title.
     var out = ['# Review of “' + page.title + '”' + (page.version ? ', page revision ' + page.version : ''), '',
       '```yaml',
@@ -1370,8 +1446,8 @@ function review(root, host) {
       'page: ' + yaml(location.origin + location.pathname),
       'exported: ' + yaml(new Date().toISOString()),
       'comments: ' + list.length,
-      'talks: ' + spoken.length,
-      'made_with: ' + yaml('Bubble Star ' + VERSION + (BUILD.commit ? ', commit ' + BUILD.commit : ''))];
+      'talks: ' + spoken.length].concat(before ? ['sent_before: ' + before] : [], [   // how many more an earlier Send had
+      'made_with: ' + yaml('Bubble Star ' + VERSION + (BUILD.commit ? ', commit ' + BUILD.commit : ''))]);
     // only what the page said of itself, before the date
     ['commit', 'version', 'source'].forEach(function (name) { if (page[name]) out.splice(6, 0, name + ': ' + yaml(page[name])); });
     out.push('```', '');
@@ -1411,7 +1487,11 @@ function review(root, host) {
     return Object.keys(found).map(function (v) { return found[v]; })
       .sort(function (a, b) { return (parseInt(b.version, 10) || 0) - (parseInt(a.version, 10) || 0); });
   }
-  function wholeReview() {   // everything not yet copied, as one text
+  function everything() {   // on this page, with what older revisions left and no export has copied
+    return waiting().reduce(function (all, old) { return all.concat(old.notes, old.talks); }, items());
+  }
+  function unsent() { return everything().filter(function (x) { return !wasSent(sentMarks, x); }).length; }
+  function wholeReview(only) {   // everything not yet copied, as one text; or only what was not sent yet
     if (current >= 0) leave();
     var idx = textIndex(), list = notes.slice(), spoken = talks.slice();
     waiting().forEach(function (old) {
@@ -1419,13 +1499,17 @@ function review(root, host) {
       list = list.concat(old.notes);
       spoken = spoken.concat(old.talks);
     });
-    return exportText(list, spoken);
+    if (!only) return exportText(list, spoken);
+    function isNew(x) { return !wasSent(sentMarks, x); }
+    var some = list.filter(isNew), said = spoken.filter(isNew);
+    return exportText(some, said, list.length + spoken.length - some.length - said.length);
   }
   // Send opens the address of data-send in a new tab, with the review in it. Bubble Star itself makes no request: the reader
   // sees the text there, signs in there, and presses the button that makes it public. Two kinds of address are known:
   //   a new issue on GitHub (…/issues/new), which takes the title and the text after the ?, up to a limit;
   //   any other, such as pan-pan, which gets them after the #. A browser never sends that part to a server: the page there reads it.
-  // Nothing here is deleted or marked as copied, because nobody tells this page whether the review was sent in the end.
+  // Nobody tells this page whether the review was sent in the end, so nothing here is deleted. The next Send has only what is new since
+  // this one, and when nothing is new the button says Send again, and sends everything once more.
   //
   // GitHub's limit, measured on 31 December 2026. Signed in, an address can have 8,195 characters. A reader who is not signed in goes through
   // the page that signs them in, which gets the address encoded once more and forgets it when that is longer than 7,680.
@@ -1437,7 +1521,7 @@ function review(root, host) {
   }
   function toGitHub(address) { return /\/issues\/new\/?(\?|$)/.test(address); }
   function sendAll() {
-    var text = wholeReview(), to = page.send, title = 'Review of “' + page.title + '”';
+    var text = wholeReview(unsent() > 0), to = page.send, title = 'Review of “' + page.title + '”';
     if (toGitHub(to)) {
       var start = to + (to.indexOf('?') < 0 ? '?' : '&') + 'title=' + brief(title) + '&body=', whole = start + brief(text);
       if (encodeURIComponent(whole).length > ON_GITHUB) {
@@ -1451,7 +1535,13 @@ function review(root, host) {
     a.click();
     sent();
   }
-  function sent() { copiedAll = true; show(); }   // Clear appears
+  function sent() {
+    everything().forEach(function (x) { sentMarks[x.id || x.at] = sign(x); });
+    try { localStorage.setItem(SENT + page.page, JSON.stringify(sentMarks)); } catch (e) {}
+    if (going) { talker.forget(); going = ''; }   // the next talk is a new one, or the words just sent would go twice
+    copiedAll = true;   // Clear appears
+    show(); showTalk();
+  }
   function tooLong(text, to) {   // the review is copied, and a window says to paste it, before anything opens
     toClipboard(text, function () {
       long.querySelector('a').href = to;
@@ -1487,6 +1577,8 @@ function review(root, host) {
         if (k.indexOf(PREFIX + page.page + '@v') === 0 || k.indexOf(TALKS) === 0) localStorage.removeItem(k);
       });
     } catch (e) {}
+    sentMarks = {};
+    try { localStorage.removeItem(SENT + page.page); } catch (e) {}
     full = false; copiedAll = false;
     drawAll(); show(); showTalk();
   }
@@ -1544,6 +1636,7 @@ function review(root, host) {
     help.showModal();
   }
 
+  if (everything().length) here();   // left here before the address was kept
   var wasOn = false;
   try { wasOn = localStorage.getItem(MODE) === '1'; } catch (e) {}
   if (new URLSearchParams(location.search).has('review')) wasOn = true;   // a link to page/?review opens the review

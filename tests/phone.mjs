@@ -61,7 +61,7 @@ await page.tap(does('clear')); await page.tap(does('clear')); assert.doesNotMatc
 await talk(); await stop(); assert.match(await said(), /^Paused\. Closing/, 'nothing was said'); await talk(); await hear(7, 'after clear', true); await stop();
 assert.equal(await voices(), 1); const clean = await text(); assert.match(clean, /after clear/); assert.doesNotMatch(clean, /third/);
 // a talk deleted in its pause is gone: the next is a new one, with the same microphone
-await page.tap(does('next')); await page.tap('.bs-head [data-do="delete"]'); assert.match(await said(), /^Paused\. Closing/); assert.equal(await page.isVisible(does('export')), false);
+await page.tap(does('next')); await page.tap('.bs-head [data-do="delete"]'); await page.tap('.bs-head [data-do="delete"]'); assert.match(await said(), /^Paused\. Closing/); assert.equal(await page.isVisible(does('export')), false);
 await talk(); await hear(7, 'after the deleted one', true); await stop(); assert.equal(await voices(), 1); const fresh = await text(); assert.match(fresh, /talks: 1/); assert.doesNotMatch(fresh, /after clear/);
 // a reader who is silent at first does not lose the microphone
 await talk(); await rest(5600); assert.match(await said(), /No words yet/); assert.equal(await cuts(), 0); await hear(8, 'now I speak', true); assert.match(await said(), /now I speak/); await stop();
@@ -71,6 +71,11 @@ assert.equal(await page.isVisible('.bs-heard'), false, 'no pause without a micro
 await talk(); assert.match(await said(), /may not hear you/, 'said before the reader speaks'); await hear(0, 'lost'); await rest(5300); assert.match(await said(), /Close the browser/); await shot('p4-lost');
 // closing the review turns it off, also in the middle of a talk
 await page.tap('[data-bubble-star]'); await rest(100); assert.equal(await page.evaluate(() => window.voices.every(v => v.gone)), true);
+// after a reload too: soon after, at once, and a day later only when no words come
+await page.reload(); await rest(100); if (!await page.isVisible('.bs-bar')) await page.tap('[data-bubble-star]');
+await talk(); assert.match(await said(), /may not hear you/, 'said at once after a reload'); await shot('p6-reload'); await hear(0, 'it hears me', true); assert.match(await said(), /it hears me/); await stop();
+await page.evaluate(() => { window.addEventListener('pagehide', () => localStorage.setItem('bubble-star-microphone', Date.now() - 24 * 3600 * 1000)); }); await page.reload(); await rest(100);
+await talk(); assert.match(await said(), /^Listening: /, 'nothing said a day later'); await rest(5300); assert.match(await said(), /Close the browser/); await stop();
 // a pause of five minutes turns it off, and the bar says so
 await page.clock.install(); await page.reload(); await page.clock.runFor(200);
 if (!await page.isVisible('.bs-bar')) await page.tap('[data-bubble-star]');

@@ -9,7 +9,7 @@ A reader commented on a web page, by writing or by talking, and pasted the expor
 
 ## 1. Read it
 
-- The YAML block says which page (`page`, `title`) and how many `comments` and `talks` follow. Count them: a long paste can arrive cut short. If the numbers do not match, say so.
+- The YAML block says which page (`page`, `title`) and how many `comments` and `talks` follow. Count them: a long paste can arrive cut short. If the numbers do not match, say so. `sent_before` is how many more an earlier review of the same reader had, from the same page: they are not in this one.
 - `source`, `version` and `commit` are there when the page gives them: the file to change, the page's revision, and the commit it was built from. Without `source`, find the file by searching for the quoted words.
 - **A comment** is a section `## n. Where`. `> quote` is the text the reader selected, as the page shows it, and `Around it` tells apart a quote that is on the page more than once. `On the whole page` has no quote. `Replace with: ...` and `Remove` are said in the note.
 - `Screenshots: ...` names images that the reader attaches apart. If they are named and missing, ask for them.

@@ -66,4 +66,51 @@ const server = await review('https://pan.pan/send/pages', words + 'long '.repeat
 const parts = new URLSearchParams(server.url.hash.slice(1));
 assert.equal(parts.get('title'), 'Review of “A plain page”'); assert.ok(parts.get('review').includes(words + 'long long'));
 assert.deepEqual(server.asked.filter(a => !a.includes('favicon')).map(a => a.split('#')[0]), ['https://pan.pan/send/pages'], 'the server is not told what the review says');
+
+// a second Send has only what is new, a third one everything; a talk goes on as a new one; another page says what waits here
+{
+  const context = await browser.newContext({ ...devices['iPhone 13'], permissions: ['clipboard-read', 'clipboard-write'] }), errors = [];
+  await context.addInitScript(() => { window.voices = []; window.SpeechRecognition = window.webkitSpeechRecognition = class extends EventTarget {
+    constructor() { super(); window.voices.push(this); this.results = []; } start() { setTimeout(() => this.onstart && this.onstart(), 5); } stop() {} abort() {}
+    hear(text) { const r = [{ transcript: text }]; r.isFinal = true; this.results.push(r); this.onresult({ resultIndex: this.results.length - 1, results: this.results }); } }; });
+  await context.route('**/*', route => {
+    const url = new URL(route.request().url());
+    if (url.host !== 'a.page') return route.fulfill({ contentType: 'text/html', body: '<p>there</p>' });
+    if (url.pathname.endsWith('.js')) return route.fulfill({ contentType: 'text/javascript', body: readFileSync(here + '/../bubble-star.js', 'utf8') });
+    const name = url.pathname.slice(1, -1);
+    route.fulfill({ contentType: 'text/html', body: readFileSync(here + '/plain.html', 'utf8').replace('A plain page</title>', (name || 'A plain page') + '</title>').replace(/<script src="[^"]*"/, '<script src="/bubble-star.js" data-send="https://github.com/someone/pages/issues/new"') });
+  });
+  const page = await context.newPage(); page.on('pageerror', e => errors.push(e.message));
+  const note = async words => { await page.tap(does('add')); await page.keyboard.insertText(words); await page.tap('.bs-head [data-do="done"]'); };
+  const send = async () => { const [tab] = await Promise.all([context.waitForEvent('page'), page.tap(does('send'))]); await tab.waitForLoadState(); const body = new URL(tab.url()).searchParams.get('body'); await tab.close(); return body; };
+  const picture = async name => { if (shots) await page.screenshot({ path: path.join(shots, name + '.png') }); };
+  const say = async words => { await page.tap(does('talk')); await page.waitForTimeout(40); await page.evaluate(w => window.voices.at(-1).hear(w), words); await page.tap(does('talk')); await page.waitForTimeout(1300); };
+  await page.goto('https://a.page/first/'); await page.tap('.bs-bubble'); await page.tap('.bs-help .bs-save');
+  await note('The first one.'); await say('the first talk'); const one = await send();
+  assert.match(one, /The first one/); assert.match(one, /the first talk/); assert.doesNotMatch(one, /sent_before/);
+  assert.equal(await page.textContent(does('send')), 'Send again'); await picture('again');
+  const bar = await page.locator('.bs-bar').boundingBox(); assert.ok(bar.x >= 0 && bar.x + bar.width <= 390, 'the bar fits: ' + JSON.stringify(bar));
+  await note('The second one.'); await say('the second talk'); assert.equal(await page.textContent(does('send')), 'Send'); const two = await send();
+  assert.match(two, /The second one/); assert.match(two, /the second talk/); assert.doesNotMatch(two, /The first one|the first talk/); assert.match(two, /comments: 1\ntalks: 1\nsent_before: 2\n/);
+  const all = await send(); for (const w of ['The first one', 'The second one', 'the first talk', 'the second talk']) assert.ok(all.includes(w), w);
+  await page.reload(); assert.equal(await page.textContent(does('send')), 'Send again', 'kept after a reload');
+  await page.tap(does('next')); await page.locator('.bs-note').focus(); await page.keyboard.insertText('Changed. '); await page.tap('.bs-head [data-do="done"]');
+  const three = await send(); assert.match(three, /Changed/); assert.match(three, /comments: 1\ntalks: 0\nsent_before: 3\n/);
+  await page.tap(does('export')); await page.waitForTimeout(50); assert.match(await page.evaluate(() => navigator.clipboard.readText()), /comments: 2\ntalks: 2\nmade_with/, 'Export copies everything');
+  // another page: nothing waits on the first, which was sent
+  const others = '.bs-others'; await page.goto('https://a.page/second/'); await page.tap('.bs-bubble'); assert.equal(await page.isVisible(others), false);
+  await note('On the second page.'); await page.goto('https://a.page/third/'); await page.tap('.bs-bubble');
+  assert.equal(await page.textContent(others), 'Also waiting: 1 on second'); await picture('others');
+  await note('On the third page.'); assert.equal(await page.isVisible(others), false, 'not while a comment here waits');
+  await page.tap(does('export')); await page.waitForTimeout(50); assert.equal(await page.textContent(others), 'Also waiting: 1 on second'); await picture('others-after');
+  await page.goto('https://a.page/first/'); assert.equal(await page.isVisible(others), false); await page.tap(does('clear').replace('clear', 'export')); await page.waitForTimeout(50);
+  assert.equal(await page.textContent(others), 'Also waiting: 1 on second', 'the third was copied');
+  await page.tap(others + ' a'); await page.waitForURL('**/second/?review'); assert.ok(await page.isVisible('.bs-bar'));
+  // Delete asks, except for a comment with nothing in it
+  await page.tap(does('next')); await page.tap('.bs-head [data-do="delete"]'); assert.equal(await page.textContent('.bs-danger'), 'Delete?'); await page.waitForTimeout(500); await picture('delete');
+  await page.locator('.bs-note').focus(); await page.keyboard.insertText('No, keep it. '); assert.equal(await page.textContent('.bs-danger'), 'Delete');
+  await page.tap('.bs-head [data-do="delete"]'); await page.tap('.bs-head [data-do="delete"]'); assert.equal(await page.isVisible('.bs-panel'), false); assert.equal(await page.isVisible(does('next')), false);
+  await page.tap(does('add')); await page.tap('.bs-head [data-do="delete"]'); assert.equal(await page.isVisible('.bs-panel'), false);
+  assert.deepEqual(errors, []); await context.close();
+}
 await browser.close(); console.log('send: all passed');
