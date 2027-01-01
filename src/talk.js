@@ -19,7 +19,7 @@
 //   talker.listening()                         false while it waits for the last words after stop()
 //   talker.forget()                            the next start begins a new talk
 //   talker.open(); talker.release();           is such a microphone on, in a talk or in a pause; turn it off
-//   talker.keepsOpen                           this is a phone where the microphone stays on, and the language is chosen before it is opened
+//   talker.keepsOpen; talker.speak('it-IT')    this is a phone where the microphone stays on, and the language is chosen before it is opened
 //   talker.point(what, where, { x, y })        something else the reader pointed at, such as a selection
 //
 // After stop(), start() goes on with the same talk, as often as one likes: its taps keep their squares and
@@ -458,6 +458,12 @@ var makeTalker = (function () {
       talk = null; latest = null;
     }
 
+    function speak(chosen) {   // where the microphone is never closed: the language, before it is opened
+      if (open() || languages.indexOf(chosen) < 0) return;
+      language = chosen;
+      try { localStorage.setItem(KEY, language); } catch (e) {}
+    }
+
     function nextLanguage() {   // also in the middle of a talk: it goes on in the other language
       if (open()) return language;
       language = languages[(languages.indexOf(language) + 1) % languages.length];
@@ -588,7 +594,7 @@ var makeTalker = (function () {
       if (on && ofPage(e.target) && e.target.closest('a')) e.preventDefault();
     }, true);
 
-    return { start: start, stop: stop, forget: forget, open: open, release: release, keepsOpen: HOLD, point: point, listening: function () { return on; }, nextLanguage: nextLanguage,
+    return { start: start, stop: stop, forget: forget, open: open, release: release, keepsOpen: HOLD, point: point, listening: function () { return on; }, nextLanguage: nextLanguage, speak: speak,
       talking: function () { return !!talk && !talk.ended; }, language: function () { return language; } };
   }
   return makeTalker;

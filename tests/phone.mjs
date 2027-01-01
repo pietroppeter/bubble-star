@@ -24,14 +24,20 @@ const rest = ms => page.waitForTimeout(ms), does = what => `.bs-bar [data-do="${
 const shot = async n => { if (shots) await page.screenshot({ path: path.join(shots, n + '.png') }); };
 const hear = (i, t, f = false) => page.evaluate(([i, t, f]) => window.voices.at(-1).hear(i, t, f), [i, t, f]);
 const said = () => page.textContent('.bs-heard'), cuts = () => page.evaluate(() => window.cuts), voices = () => page.evaluate(() => window.voices.length);
-const talk = async () => { await page.tap(does('talk')); await rest(80); }, stop = async () => { await page.tap(does('talk')); await rest(1350); };
+const speak = '.bs-bar [data-do="speak"]', talk = async () => { await page.tap(does('talk')); if (await page.isVisible(speak)) await page.tap(speak + '[lang="en-US"]'); await rest(80); }, stop = async () => { await page.tap(does('talk')); await rest(1350); };
 const text = async () => { await page.tap(does('export')); await rest(100); return page.evaluate(() => navigator.clipboard.readText()); };
 
 await page.goto(url); await page.tap('[data-bubble-star]'); await rest(100);
 if (await page.isVisible('.bs-help')) await page.tap('.bs-help .bs-save');
-assert.equal(await page.textContent(does('language')), 'EN'); await page.tap(does('language')); assert.equal(await page.textContent(does('language')), 'IT'); await page.tap(does('language'));
+// the language is asked by Talk, before the microphone opens, and not again while it is open
+assert.equal(await page.isVisible(does('language')), false, 'no language beside Talk');
+await page.tap(does('talk')); assert.match(await said(), /Which language/); assert.deepEqual(await page.locator(speak).allTextContents(), ['English', 'Italiano']); await shot('p1-language');
+assert.equal(await voices(), 0, 'nothing listens yet'); await rest(450); assert.equal(await page.textContent(does('talk')), 'Cancel'); await page.tap(does('talk'));
+assert.equal(await page.textContent(does('talk')), 'Talk'); assert.ok(await page.isVisible(does('add'))); assert.equal(await page.isVisible(speak), false); assert.equal(await voices(), 0);
+await page.evaluate(() => { const b = document.querySelector('.bs-bar [data-do="talk"]'); b.click(); b.click(); }); assert.match(await said(), /Which language/, 'a double press does not cancel');
+await page.tap('[data-bubble-star]'); await page.tap('[data-bubble-star]'); assert.equal(await page.isVisible(speak), false, 'closing the review forgets the question');
 await shot('p1-before');
-await talk(); assert.match(await said(), /Listening/); assert.equal(await page.isVisible(does('language')), false, 'the language is chosen before');
+await talk(); assert.match(await said(), /Listening/); assert.equal(await page.isVisible(does('language')), false); assert.equal(await page.evaluate(() => window.voices[0].lang), 'en-US');
 await hear(0, 'the first talk'); await page.tap(does('talk')); await rest(300); await hear(0, 'the first talk ends'); await rest(1100);   // words on their way at Stop
 // the pause says what it is, and hides no button
 assert.match(await said(), /^Paused\. What you said is kept/); assert.ok(await page.isVisible('.bs-heard')); await shot('p2-pause');
@@ -75,8 +81,14 @@ await page.tap('[data-bubble-star]'); await rest(100); assert.equal(await page.e
 // a pause of five minutes turns it off, and the bar says so
 await page.clock.install(); await page.reload(); await page.clock.runFor(200);
 if (!await page.isVisible('.bs-bar')) await page.tap('[data-bubble-star]');
-await page.tap(does('talk')); await page.clock.runFor(100); await hear(0, 'before a long pause', true); await page.tap(does('talk')); await page.clock.runFor(1500);
+await page.tap(does('talk')); await page.tap(speak + '[lang="it-IT"]'); await page.clock.runFor(100); assert.equal(await page.evaluate(() => window.voices.at(-1).lang), 'it-IT'); await hear(0, 'before a long pause', true); await page.tap(does('talk')); await page.clock.runFor(1500);
 assert.match(await said(), /^Paused/); await page.clock.runFor(5 * 60 * 1000); assert.equal(await cuts(), 1);
 assert.match(await said(), /went off after five minutes/); await shot('p5-late'); await page.tap(does('told')); assert.equal(await page.isVisible('.bs-heard'), false);
+// words selected before Talk wait for the answer too, and the language used last comes first
+await page.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.querySelectorAll('main p')[3]); getSelection().removeAllRanges(); getSelection().addRange(r); }); await page.clock.runFor(100);
+await page.tap(does('talk')); assert.deepEqual(await page.locator(speak).allTextContents(), ['Italiano', 'English']); await page.clock.runFor(1000);
+await page.evaluate(() => getSelection().removeAllRanges()); await page.clock.runFor(1000); await page.locator(speak).first().tap(); await page.clock.runFor(100);
+await page.clock.runFor(200); await page.tap(does('talk')); await page.clock.runFor(1500);
+await page.tap(does('export')); await page.clock.runFor(100); assert.match(await page.evaluate(() => navigator.clipboard.readText()), /selected “/);
 assert.deepEqual(errors, []);
 await browser.close(); console.log('phone: all passed');

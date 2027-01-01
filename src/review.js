@@ -222,7 +222,7 @@ function review(root, host) {
     toggle.setAttribute('aria-pressed', on ? 'true' : 'false');
     toggle.hidden = own && (on || page.button === 'none');   // the bar takes the place of the floating one
     bar.hidden = !on;
-    if (on) drawAll(); else { if (talker.listening() && !talker.keepsOpen) talker.stop(); talker.release(); leave(); unmarkAll(); pending = null; }
+    if (on) drawAll(); else { if (talker.listening() && !talker.keepsOpen) talker.stop(); talker.release(); asking = null; leave(); unmarkAll(); pending = null; }
     putAll();
     show(); showTalk();
     if (on && !explained()) explain();
@@ -293,6 +293,11 @@ function review(root, host) {
   // It is there only while the review is open: *Note* writes one on the whole page (*Comment ✓* on the words
   // selected), Talk listens, the count opens the first comment or talk, and Export, there when there is
   // something to export, copies everything at once, and Send, when the page names an address, opens them there; after either, Clear can empty the page for the next round. A selection is kept as soon as it is made, because tapping a button can clear it.
+  var LANGUAGES = (page.talkLanguages || 'en-US').split(' ').filter(function (l) { return /^[\w-]+$/.test(l); });
+  function languageName(l) {   // in the language itself: English, Italiano; with its country when two would have one name
+    var base = l.split('-')[0], alone = LANGUAGES.filter(function (x) { return x.split('-')[0] === base; }).length < 2;
+    try { var name = new Intl.DisplayNames([l], { type: 'language' }).of(alone ? base : l); return name.charAt(0).toUpperCase() + name.slice(1); } catch (e) { return l; }
+  }
   var bar = document.createElement('div');
   bar.className = 'bs-bar';
   bar.hidden = true;
@@ -304,6 +309,7 @@ function review(root, host) {
     '<button type="button" data-do="help" class="bs-ask" aria-label="What is this bar?">?</button>' +
     '<button type="button" data-do="add" class="bs-add">Note</button>' +
     '<button type="button" data-do="language" class="bs-while"></button>' +
+    LANGUAGES.map(function (l) { return '<button type="button" data-do="speak" class="bs-while" lang="' + l + '">' + languageName(l) + '</button>'; }).join('') +
     '<button type="button" data-do="told" class="bs-while">OK</button>' +
     '<button type="button" data-do="talk" aria-label="Talk about the page while you read it">Talk</button>' +
     '<button type="button" data-do="next" class="bs-count"></button>' +
@@ -336,7 +342,9 @@ function review(root, host) {
     if (act === 'export') copyAll(b);
     if (act === 'send') sendAll();
     if (act === 'clear') { if (b.dataset.sure) clearAll(); else { b.dataset.sure = 'yes'; b.textContent = 'Clear all?'; } }
-    if (act === 'talk') { if (talker.talking()) { talker.stop(); if (talker.listening()) told = ''; showTalk(); } else startTalk(); }
+    if (act === 'speak') { talker.speak(b.lang); beginTalk(asking); }
+    if (act === 'talk' && asking) { if (Date.now() - asking.at > 400) { asking = null; showTalk(); } }   // Cancel; sooner, it is one press that came twice
+    else if (act === 'talk') { if (talker.talking()) { talker.stop(); if (talker.listening()) told = ''; showTalk(); } else startTalk(); }
     if (act === 'language') { talker.nextLanguage(); showTalk(); }
     if (act === 'told') { told = ''; bar.classList.remove('bs-deaf'); showTalk(); }
   });
@@ -377,7 +385,7 @@ function review(root, host) {
   var talker = makeTalker({
     root: root,
     host: host,
-    languages: (page.talkLanguages || 'en-US').split(' '),
+    languages: LANGUAGES,
     where: function (el, y) {   // the last heading above this height, and the figure this is in
       var found = null;
       root.querySelectorAll('h2, h3').forEach(function (h) {
@@ -415,9 +423,18 @@ function review(root, host) {
   function startTalk() {
     if (current >= 0) leave();
     var chosen = pending, sel = document.getSelection(), box = chosen && sel.rangeCount ? sel.getRangeAt(0).getBoundingClientRect() : null;
-    sel.removeAllRanges();
-    pending = null; told = '';
+    told = '';
     bar.classList.remove('bs-deaf');
+    var start = { at: Date.now(), chosen: chosen, box: box };
+    // where the microphone is never closed, the language is asked before it is opened: later it cannot change
+    if (talker.keepsOpen && !talker.open() && LANGUAGES.length > 1) { asking = start; showTalk(); } else beginTalk(start);
+  }
+  var asking = null;   // a talk that waits for its language
+  function beginTalk(start) {
+    var chosen = start.chosen, box = start.box;
+    asking = null;
+    document.getSelection().removeAllRanges();
+    pending = null;
     talker.start();
     // words selected before Talk was pressed are the first thing pointed at
     if (chosen) talker.point('selected “' + flat(chosen.quote).trim() + '”', place(chosen.section, chosen.figure), box && box.width ? { x: box.left + box.width / 2, y: box.top + box.height / 2 } : null);
@@ -426,20 +443,23 @@ function review(root, host) {
   var PAUSED = 'Paused. ', KEPT = 'What you said is kept. ', OFF = 'Closing the review turns the microphone off.';
   function showTalk() {
     var talking = talker.talking();
-    bar.classList.toggle('bs-talking', talking || !!told);
+    bar.classList.toggle('bs-talking', talking || !!told || !!asking);
     document.documentElement.classList.toggle('bs-pointing', talking);
     // Where the microphone stays on, the button says Pause, and a line over the buttons says what a pause is. There is no button
     // for the microphone: pressing it would only leave the next Talk without words.
-    var paused = !talking && !told && talker.open();
+    var paused = !talking && !told && !asking && talker.open();
     bar.classList.toggle('bs-paused', paused);
     if (paused) bar.querySelector('.bs-heard').textContent = PAUSED + (talks.some(function (t) { return t.at === going && /\S/.test(t.text); }) ? KEPT : '') + OFF;
-    bar.querySelector('[data-do="talk"]').textContent = !talker.listening() ? 'Talk' : talker.keepsOpen ? 'Pause' : 'Stop';
+    bar.querySelector('[data-do="talk"]').textContent = asking ? 'Cancel' : !talker.listening() ? 'Talk' : talker.keepsOpen ? 'Pause' : 'Stop';
     bar.querySelector('[data-do="talk"]').classList.toggle('bs-stop', talker.listening());
-    bar.querySelector('[data-do="told"]').hidden = talking;
+    bar.querySelector('[data-do="told"]').hidden = talking || !!asking;
+    bar.querySelectorAll('[data-do="speak"]').forEach(function (x, i, all) {   // the one used last comes first
+      x.hidden = !asking;
+      if (asking && i && x.lang === talker.language()) all[0].before(x);
+    });
+    if (asking) bar.querySelector('.bs-heard').textContent = 'Which language will you speak?';
     var b = bar.querySelector('[data-do="language"]'), language = talker.language();
-    // where the microphone is never closed, the language is chosen before it is opened: then the button stands beside Talk
-    b.hidden = (page.talkLanguages || '').indexOf(' ') < 0 || (talker.keepsOpen ? talker.open() : !talking);
-    b.classList.toggle('bs-while', !talker.keepsOpen);
+    b.hidden = LANGUAGES.length < 2 || talker.keepsOpen || !talking;
     b.textContent = language.slice(0, 2).toUpperCase();
     b.setAttribute('aria-label', 'Listening for ' + language + '. Change the language');
     if (told) bar.querySelector('.bs-heard').textContent = told;
