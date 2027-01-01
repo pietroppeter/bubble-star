@@ -117,19 +117,19 @@ html:not(.bs-pointing) #bubble-star .bs-dot, html:not(.bs-pointing) #bubble-star
 //   var talker = makeTalker({
 //     root: the element that holds the page's text,
 //     host: the element that holds what Bubble Star draws, the squares too,
-//     languages: ['en-US', 'it-IT'],           the first is the default
+//     language: 'en-US',                       what it listens for: a browser hears one language at a time, and does not find out which
 //     where: function (element, y) -> string,  the words for a place: a section, a figure
 //     say: function (text, warn) {},           what to show while it listens; warn when it hears nothing
-//     change: function (talk) {},              the talk so far, to keep: { at, language, lasted, taps, text }
+//     change: function (talk) {},              the talk so far, to keep: { at, lasted, taps, text }
 //     done: function (talk, problem) {},       it stopped; talk is null when nothing was said or tapped
 //     held: function (open, late) {},          the microphone is on during a pause, or no longer (see HOLD); late when the pause was too long
 //     before: function () -> number            how many taps earlier talks of this page have, to count on from there
 //   });
-//   talker.start(); talker.stop(); talker.talking(); talker.language(); talker.nextLanguage();
+//   talker.start(); talker.stop(); talker.talking();
 //   talker.listening()                         false while it waits for the last words after stop()
 //   talker.forget()                            the next start begins a new talk
 //   talker.open(); talker.release();           is such a microphone on, in a talk or in a pause; turn it off
-//   talker.keepsOpen; talker.speak('it-IT')    this is a phone where the microphone stays on, and the language is chosen before it is opened
+//   talker.keepsOpen                           this is a phone where the microphone stays on
 //   talker.point(what, where, { x, y })        something else the reader pointed at, such as a selection
 //
 // After stop(), start() goes on with the same talk, as often as one likes: its taps keep their squares and
@@ -277,10 +277,8 @@ var makeTalker = (function () {
 
   function makeTalker(options) {
     var Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    var root = options.root, host = options.host, languages = options.languages && options.languages.length ? options.languages : ['en-US'];
+    var root = options.root, host = options.host, language = options.language || 'en-US';
     function ofPage(node) { return root.contains(node) && !host.contains(node); }
-    var KEY = 'bubble-star-language', language = languages[0];
-    try { if (languages.indexOf(localStorage.getItem(KEY)) >= 0) language = localStorage.getItem(KEY); } catch (e) {}
     var talk = null, rec = null, on = false, session = null, failures = 0, waiting = 0, ending = 0, asked = 0, kept = 0, last = 0;
     var deaf = false, seen = [];   // the last start gave no words; what each recogniser since this start told us
     var worked = false, tries = 0, any = false;   // the microphone has worked on this page; starts that gave nothing; words since the last start
@@ -330,8 +328,7 @@ var makeTalker = (function () {
     function wrong(what) { if (talk) talk.trouble.push({ t: now(), what: what }); }
     function made() {
       if (!talk.phrases.length && !talk.marks.some(function (m) { return m.kind === 'tap'; })) return null;
-      return { at: new Date(talk.began).toISOString(), language: talk.languages.join(', '),
-        lasted: clock((talk.ended || now()) - talk.began),
+      return { at: new Date(talk.began).toISOString(), lasted: clock((talk.ended || now()) - talk.began),
         taps: talk.marks.filter(function (m) { return m.kind === 'tap'; }).length, text: compose(talk) };
     }
     function keep() {   // now and then, so that a reload does not lose what was said
@@ -515,9 +512,8 @@ var makeTalker = (function () {
         talk.away += Date.now() - talk.stopped - 2000;
         talk.pause = Math.round((Date.now() - talk.stopped) / 1000); talk.starts++;
         talk.ended = 0;
-        if (talk.languages.indexOf(language) < 0) talk.languages.push(language);
       } else {
-        talk = { began: Date.now(), away: 0, ended: 0, stopped: 0, starts: 1, pause: 0, languages: [language], phrases: [], marks: [], trouble: [],
+        talk = { began: Date.now(), away: 0, ended: 0, stopped: 0, starts: 1, pause: 0, phrases: [], marks: [], trouble: [],
                  before: options.before ? options.before() : 0 };
       }
       failures = 0; kept = 0; tries = 0; any = false; last = Date.now(); seen = [];
@@ -566,28 +562,6 @@ var makeTalker = (function () {
       if (on || (talk && !talk.ended)) finish();
       if (talk) talk.marks.forEach(function (m) { if (m.dot) m.dot.remove(); });
       talk = null; latest = null;
-    }
-
-    function speak(chosen) {   // where the microphone is never closed: the language, before it is opened
-      if (open() || languages.indexOf(chosen) < 0) return;
-      language = chosen;
-      try { localStorage.setItem(KEY, language); } catch (e) {}
-    }
-
-    function nextLanguage() {   // also in the middle of a talk: it goes on in the other language
-      if (open()) return language;
-      language = languages[(languages.indexOf(language) + 1) % languages.length];
-      try { localStorage.setItem(KEY, language); } catch (e) {}
-      if (on) {
-        var old = rec, was = session;
-        session = null;   // the last guess of the old one is already kept
-        if (talk.languages.indexOf(language) < 0) talk.languages.push(language);
-        if (was) was.help = '';
-        old.onend = function () { if (on && !session) listen(); };
-        try { old.abort(); } catch (e) {}
-        setTimeout(function () { if (on && !session) listen(); }, 1500);
-      }
-      return language;
     }
 
     // ---- what is on the screen, and what is tapped
@@ -704,8 +678,8 @@ var makeTalker = (function () {
       if (on && ofPage(e.target) && e.target.closest('a')) e.preventDefault();
     }, true);
 
-    return { start: start, stop: stop, forget: forget, open: open, release: release, keepsOpen: HOLD, point: point, listening: function () { return on; }, nextLanguage: nextLanguage, speak: speak,
-      talking: function () { return !!talk && !talk.ended; }, language: function () { return language; } };
+    return { start: start, stop: stop, forget: forget, open: open, release: release, keepsOpen: HOLD, point: point, listening: function () { return on; },
+      talking: function () { return !!talk && !talk.ended; } };
   }
   return makeTalker;
 })();
@@ -934,7 +908,7 @@ function review(root, host) {
     toggle.setAttribute('aria-pressed', on ? 'true' : 'false');
     toggle.hidden = own && (on || page.button === 'none');   // the bar takes the place of the floating one
     bar.hidden = !on;
-    if (on) drawAll(); else { if (talker.listening() && !talker.keepsOpen) talker.stop(); talker.release(); asking = null; leave(); unmarkAll(); pending = null; }
+    if (on) drawAll(); else { if (talker.listening() && !talker.keepsOpen) talker.stop(); talker.release(); leave(); unmarkAll(); pending = null; }
     putAll();
     show(); showTalk();
     if (on && !explained()) explain();
@@ -1005,11 +979,6 @@ function review(root, host) {
   // It is there only while the review is open: *Note* writes one on the whole page (*Comment ✓* on the words
   // selected), Talk listens, the count opens the first comment or talk, and Export, there when there is
   // something to export, copies everything at once, and Send, when the page names an address, opens them there; after either, Clear can empty the page for the next round. A selection is kept as soon as it is made, because tapping a button can clear it.
-  var LANGUAGES = (page.talkLanguages || 'en-US').split(' ').filter(function (l) { return /^[\w-]+$/.test(l); });
-  function languageName(l) {   // in the language itself: English, Italiano; with its country when two would have one name
-    var base = l.split('-')[0], alone = LANGUAGES.filter(function (x) { return x.split('-')[0] === base; }).length < 2;
-    try { var name = new Intl.DisplayNames([l], { type: 'language' }).of(alone ? base : l); return name.charAt(0).toUpperCase() + name.slice(1); } catch (e) { return l; }
-  }
   var bar = document.createElement('div');
   bar.className = 'bs-bar';
   bar.hidden = true;
@@ -1020,8 +989,6 @@ function review(root, host) {
     (own ? '<button type="button" data-do="mode" aria-label="Close review">×</button>' : '') +   // a button of the page's own closes it too
     '<button type="button" data-do="help" class="bs-ask" aria-label="What is this bar?">?</button>' +
     '<button type="button" data-do="add" class="bs-add">Note</button>' +
-    '<button type="button" data-do="language" class="bs-while"></button>' +
-    LANGUAGES.map(function (l) { return '<button type="button" data-do="speak" class="bs-while" lang="' + l + '">' + languageName(l) + '</button>'; }).join('') +
     '<button type="button" data-do="told" class="bs-while">OK</button>' +
     '<button type="button" data-do="talk" aria-label="Talk about the page while you read it">Talk</button>' +
     '<button type="button" data-do="next" class="bs-count"></button>' +
@@ -1054,10 +1021,7 @@ function review(root, host) {
     if (act === 'export') copyAll(b);
     if (act === 'send') sendAll();
     if (act === 'clear') { if (b.dataset.sure) clearAll(); else { b.dataset.sure = 'yes'; b.textContent = 'Clear all?'; } }
-    if (act === 'speak') { talker.speak(b.lang); beginTalk(asking); }
-    if (act === 'talk' && asking) { if (Date.now() - asking.at > 400) { asking = null; showTalk(); } }   // Cancel; sooner, it is one press that came twice
-    else if (act === 'talk') { if (talker.talking()) { talker.stop(); if (talker.listening()) told = ''; showTalk(); } else startTalk(); }
-    if (act === 'language') { talker.nextLanguage(); showTalk(); }
+    if (act === 'talk') { if (talker.talking()) { talker.stop(); if (talker.listening()) told = ''; showTalk(); } else startTalk(); }
     if (act === 'told') { told = ''; bar.classList.remove('bs-deaf'); showTalk(); }
   });
   root.addEventListener('click', function (e) {   // a tap on marked words opens them, anywhere else closes
@@ -1091,13 +1055,13 @@ function review(root, host) {
   }
 
   // part: talk
-  // Talk, in the bar, listens while the reader scrolls and points at things (talk.js). The bar then shows the last words heard, the language, and
+  // Talk, in the bar, listens while the reader scrolls and points at things (talk.js). The bar then shows the last words heard, and
   // Stop. A talk is kept like the comments, one list per page and version, and goes in the same export.
   var TALKS = 'bubble-star-talks:' + page.page + '@v', talks = read(TALKS + page.version), told = '', going = '';
   var talker = makeTalker({
     root: root,
     host: host,
-    languages: LANGUAGES,
+    language: page.talkLanguage,
     where: function (el, y) {   // the last heading above this height, and the figure this is in
       var found = null;
       root.querySelectorAll('h2, h3').forEach(function (h) {
@@ -1137,14 +1101,6 @@ function review(root, host) {
     var chosen = pending, sel = document.getSelection(), box = chosen && sel.rangeCount ? sel.getRangeAt(0).getBoundingClientRect() : null;
     told = '';
     bar.classList.remove('bs-deaf');
-    var start = { at: Date.now(), chosen: chosen, box: box };
-    // where the microphone is never closed, the language is asked before it is opened: later it cannot change
-    if (talker.keepsOpen && !talker.open() && LANGUAGES.length > 1) { asking = start; showTalk(); } else beginTalk(start);
-  }
-  var asking = null;   // a talk that waits for its language
-  function beginTalk(start) {
-    var chosen = start.chosen, box = start.box;
-    asking = null;
     document.getSelection().removeAllRanges();
     pending = null;
     talker.start();
@@ -1155,25 +1111,16 @@ function review(root, host) {
   var PAUSED = 'Paused. ', KEPT = 'What you said is kept. ', OFF = 'Closing the review turns the microphone off.';
   function showTalk() {
     var talking = talker.talking();
-    bar.classList.toggle('bs-talking', talking || !!told || !!asking);
+    bar.classList.toggle('bs-talking', talking || !!told);
     document.documentElement.classList.toggle('bs-pointing', talking);
     // Where the microphone stays on, the button says Pause, and a line over the buttons says what a pause is. There is no button
     // for the microphone: pressing it would only leave the next Talk without words.
-    var paused = !talking && !told && !asking && talker.open();
+    var paused = !talking && !told && talker.open();
     bar.classList.toggle('bs-paused', paused);
     if (paused) bar.querySelector('.bs-heard').textContent = PAUSED + (talks.some(function (t) { return t.at === going && /\S/.test(t.text); }) ? KEPT : '') + OFF;
-    bar.querySelector('[data-do="talk"]').textContent = asking ? 'Cancel' : !talker.listening() ? 'Talk' : talker.keepsOpen ? 'Pause' : 'Stop';
+    bar.querySelector('[data-do="talk"]').textContent = !talker.listening() ? 'Talk' : talker.keepsOpen ? 'Pause' : 'Stop';
     bar.querySelector('[data-do="talk"]').classList.toggle('bs-stop', talker.listening());
-    bar.querySelector('[data-do="told"]').hidden = talking || !!asking;
-    bar.querySelectorAll('[data-do="speak"]').forEach(function (x, i, all) {   // the one used last comes first
-      x.hidden = !asking;
-      if (asking && i && x.lang === talker.language()) all[0].before(x);
-    });
-    if (asking) bar.querySelector('.bs-heard').textContent = 'Which language will you speak?';
-    var b = bar.querySelector('[data-do="language"]'), language = talker.language();
-    b.hidden = LANGUAGES.length < 2 || talker.keepsOpen || !talking;
-    b.textContent = language.slice(0, 2).toUpperCase();
-    b.setAttribute('aria-label', 'Listening for ' + language + '. Change the language');
+    bar.querySelector('[data-do="told"]').hidden = talking;
     if (told) bar.querySelector('.bs-heard').textContent = told;
   }
   var choosing = 0;
@@ -1609,7 +1556,7 @@ function review(root, host) {
 //   data-source     the file the page is made from, for whoever changes it
 //   data-version, data-commit, data-updated   the page's revision, the commit it was built from and its day
 //   data-library    what the page was written for, such as "narry 0.3.1"
-//   data-talk-languages   "en-US it-IT": what a reader can speak, the default first
+//   data-talk-language   what Talk listens for, such as "it-IT"; without it, "en-US"
 //   data-old-page   the key of the page's comments in the review mode before Bubble Star (nimib-review), to bring them along
 //   data-root       a selector: the element that holds the text; without it, <main>, or else the whole body
 //   data-help       the page the ? window links to; "none" for no link

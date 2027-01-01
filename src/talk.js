@@ -7,19 +7,19 @@
 //   var talker = makeTalker({
 //     root: the element that holds the page's text,
 //     host: the element that holds what Bubble Star draws, the squares too,
-//     languages: ['en-US', 'it-IT'],           the first is the default
+//     language: 'en-US',                       what it listens for: a browser hears one language at a time, and does not find out which
 //     where: function (element, y) -> string,  the words for a place: a section, a figure
 //     say: function (text, warn) {},           what to show while it listens; warn when it hears nothing
-//     change: function (talk) {},              the talk so far, to keep: { at, language, lasted, taps, text }
+//     change: function (talk) {},              the talk so far, to keep: { at, lasted, taps, text }
 //     done: function (talk, problem) {},       it stopped; talk is null when nothing was said or tapped
 //     held: function (open, late) {},          the microphone is on during a pause, or no longer (see HOLD); late when the pause was too long
 //     before: function () -> number            how many taps earlier talks of this page have, to count on from there
 //   });
-//   talker.start(); talker.stop(); talker.talking(); talker.language(); talker.nextLanguage();
+//   talker.start(); talker.stop(); talker.talking();
 //   talker.listening()                         false while it waits for the last words after stop()
 //   talker.forget()                            the next start begins a new talk
 //   talker.open(); talker.release();           is such a microphone on, in a talk or in a pause; turn it off
-//   talker.keepsOpen; talker.speak('it-IT')    this is a phone where the microphone stays on, and the language is chosen before it is opened
+//   talker.keepsOpen                           this is a phone where the microphone stays on
 //   talker.point(what, where, { x, y })        something else the reader pointed at, such as a selection
 //
 // After stop(), start() goes on with the same talk, as often as one likes: its taps keep their squares and
@@ -167,10 +167,8 @@ var makeTalker = (function () {
 
   function makeTalker(options) {
     var Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    var root = options.root, host = options.host, languages = options.languages && options.languages.length ? options.languages : ['en-US'];
+    var root = options.root, host = options.host, language = options.language || 'en-US';
     function ofPage(node) { return root.contains(node) && !host.contains(node); }
-    var KEY = 'bubble-star-language', language = languages[0];
-    try { if (languages.indexOf(localStorage.getItem(KEY)) >= 0) language = localStorage.getItem(KEY); } catch (e) {}
     var talk = null, rec = null, on = false, session = null, failures = 0, waiting = 0, ending = 0, asked = 0, kept = 0, last = 0;
     var deaf = false, seen = [];   // the last start gave no words; what each recogniser since this start told us
     var worked = false, tries = 0, any = false;   // the microphone has worked on this page; starts that gave nothing; words since the last start
@@ -220,8 +218,7 @@ var makeTalker = (function () {
     function wrong(what) { if (talk) talk.trouble.push({ t: now(), what: what }); }
     function made() {
       if (!talk.phrases.length && !talk.marks.some(function (m) { return m.kind === 'tap'; })) return null;
-      return { at: new Date(talk.began).toISOString(), language: talk.languages.join(', '),
-        lasted: clock((talk.ended || now()) - talk.began),
+      return { at: new Date(talk.began).toISOString(), lasted: clock((talk.ended || now()) - talk.began),
         taps: talk.marks.filter(function (m) { return m.kind === 'tap'; }).length, text: compose(talk) };
     }
     function keep() {   // now and then, so that a reload does not lose what was said
@@ -405,9 +402,8 @@ var makeTalker = (function () {
         talk.away += Date.now() - talk.stopped - 2000;
         talk.pause = Math.round((Date.now() - talk.stopped) / 1000); talk.starts++;
         talk.ended = 0;
-        if (talk.languages.indexOf(language) < 0) talk.languages.push(language);
       } else {
-        talk = { began: Date.now(), away: 0, ended: 0, stopped: 0, starts: 1, pause: 0, languages: [language], phrases: [], marks: [], trouble: [],
+        talk = { began: Date.now(), away: 0, ended: 0, stopped: 0, starts: 1, pause: 0, phrases: [], marks: [], trouble: [],
                  before: options.before ? options.before() : 0 };
       }
       failures = 0; kept = 0; tries = 0; any = false; last = Date.now(); seen = [];
@@ -456,28 +452,6 @@ var makeTalker = (function () {
       if (on || (talk && !talk.ended)) finish();
       if (talk) talk.marks.forEach(function (m) { if (m.dot) m.dot.remove(); });
       talk = null; latest = null;
-    }
-
-    function speak(chosen) {   // where the microphone is never closed: the language, before it is opened
-      if (open() || languages.indexOf(chosen) < 0) return;
-      language = chosen;
-      try { localStorage.setItem(KEY, language); } catch (e) {}
-    }
-
-    function nextLanguage() {   // also in the middle of a talk: it goes on in the other language
-      if (open()) return language;
-      language = languages[(languages.indexOf(language) + 1) % languages.length];
-      try { localStorage.setItem(KEY, language); } catch (e) {}
-      if (on) {
-        var old = rec, was = session;
-        session = null;   // the last guess of the old one is already kept
-        if (talk.languages.indexOf(language) < 0) talk.languages.push(language);
-        if (was) was.help = '';
-        old.onend = function () { if (on && !session) listen(); };
-        try { old.abort(); } catch (e) {}
-        setTimeout(function () { if (on && !session) listen(); }, 1500);
-      }
-      return language;
     }
 
     // ---- what is on the screen, and what is tapped
@@ -594,8 +568,8 @@ var makeTalker = (function () {
       if (on && ofPage(e.target) && e.target.closest('a')) e.preventDefault();
     }, true);
 
-    return { start: start, stop: stop, forget: forget, open: open, release: release, keepsOpen: HOLD, point: point, listening: function () { return on; }, nextLanguage: nextLanguage, speak: speak,
-      talking: function () { return !!talk && !talk.ended; }, language: function () { return language; } };
+    return { start: start, stop: stop, forget: forget, open: open, release: release, keepsOpen: HOLD, point: point, listening: function () { return on; },
+      talking: function () { return !!talk && !talk.ended; } };
   }
   return makeTalker;
 })();

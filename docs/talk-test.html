@@ -84,6 +84,6 @@ if (now === 'none') {
 }
 var s = document.createElement('script'); s.src = 'bubble-star.js';
 s.dataset.page = 'talk-test-' + now; s.dataset.title = 'Talk test: ' + TRIES[now] + ' (this browser is set to ' + navigator.language + ')';
-s.dataset.talkLanguages = now === 'italian' ? 'it-IT' : 'en-US';
+s.dataset.talkLanguage = now === 'italian' ? 'it-IT' : 'en-US';
 document.body.appendChild(s);
 </script></body></html>
