@@ -336,7 +336,7 @@ function review(root, host) {
     if (act === 'export') copyAll(b);
     if (act === 'send') sendAll();
     if (act === 'clear') { if (b.dataset.sure) clearAll(); else { b.dataset.sure = 'yes'; b.textContent = 'Clear all?'; } }
-    if (act === 'talk') { if (talker.talking()) { talker.stop(); showTalk(); } else startTalk(); }
+    if (act === 'talk') { if (talker.talking()) { talker.stop(); if (talker.listening()) told = ''; showTalk(); } else startTalk(); }
     if (act === 'language') { talker.nextLanguage(); showTalk(); }
     if (act === 'told') { told = ''; bar.classList.remove('bs-deaf'); showTalk(); }
   });
@@ -404,13 +404,16 @@ function review(root, host) {
   }
   function startTalk() {
     if (current >= 0) leave();
-    document.getSelection().removeAllRanges();
+    var chosen = pending, sel = document.getSelection(), box = chosen && sel.rangeCount ? sel.getRangeAt(0).getBoundingClientRect() : null;
+    sel.removeAllRanges();
     pending = null; told = '';
     bar.classList.remove('bs-deaf');
     talker.start();
+    // words selected before Talk was pressed are the first thing pointed at
+    if (chosen) talker.point('selected “' + flat(chosen.quote).trim() + '”', place(chosen.section, chosen.figure), box && box.width ? { x: box.left + box.width / 2, y: box.top + box.height / 2 } : null);
     showTalk();
   }
-  var PAUSED = 'Paused, not writing. Closing the review turns the microphone off.';
+  var PAUSED = 'Paused. What you said is kept. Closing the review turns the microphone off.';
   function showTalk() {
     var talking = talker.talking();
     bar.classList.toggle('bs-talking', talking || !!told);
