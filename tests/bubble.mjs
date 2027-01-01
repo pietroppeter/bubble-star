@@ -159,9 +159,9 @@ for (let i = 0; i < 4; i++) {
   await page.tap(does('talk')); await rest(150); assert.equal(await page.textContent(does('talk')), 'Talk');
 }
 assert.deepEqual(await dots(), ['1', '2', '3']); await shot('8-again');
-// no end after Stop: Talk pressed again at once goes on
+// no end after Stop: Talk pressed again half a second later goes on (sooner, it is one press that came twice: tests/phone.mjs)
 await page.evaluate(() => { window.endless = true; }); await page.tap(does('talk')); await rest(60); await page.tap(does('talk'));
-assert.equal(await page.textContent(does('talk')), 'Talk'); await page.tap(does('talk')); await rest(60);
+assert.equal(await page.textContent(does('talk')), 'Talk'); await rest(450); await page.tap(does('talk')); await rest(60);
 assert.match(await said(), /Listening/); assert.equal(await page.textContent(does('talk')), 'Stop'); await page.evaluate(() => { window.endless = false; });
 await page.tap(does('talk')); await rest(150);
 // a recogniser that stays silent is replaced once
