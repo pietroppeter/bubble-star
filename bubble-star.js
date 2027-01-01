@@ -1117,7 +1117,7 @@ function review(root, host) {
     if (chosen) talker.point('selected “' + flat(chosen.quote).trim() + '”', place(chosen.section, chosen.figure), box && box.width ? { x: box.left + box.width / 2, y: box.top + box.height / 2 } : null);
     showTalk();
   }
-  var PAUSED = 'Paused. What you said is kept. Closing the review turns the microphone off.';
+  var PAUSED = 'Paused. ', KEPT = 'What you said is kept. ', OFF = 'Closing the review turns the microphone off.';
   function showTalk() {
     var talking = talker.talking();
     bar.classList.toggle('bs-talking', talking || !!told);
@@ -1126,7 +1126,7 @@ function review(root, host) {
     // for the microphone: pressing it would only leave the next Talk without words.
     var paused = !talking && !told && talker.open();
     bar.classList.toggle('bs-paused', paused);
-    if (paused) bar.querySelector('.bs-heard').textContent = PAUSED;
+    if (paused) bar.querySelector('.bs-heard').textContent = PAUSED + (talks.some(function (t) { return t.at === going && /\S/.test(t.text); }) ? KEPT : '') + OFF;
     bar.querySelector('[data-do="talk"]').textContent = !talker.listening() ? 'Talk' : talker.keepsOpen ? 'Pause' : 'Stop';
     bar.querySelector('[data-do="talk"]').classList.toggle('bs-stop', talker.listening());
     bar.querySelector('[data-do="told"]').hidden = talking;
@@ -1494,7 +1494,7 @@ function review(root, host) {
       });
     } catch (e) {}
     full = false; copiedAll = false;
-    drawAll(); show();
+    drawAll(); show(); showTalk();
   }
   var box = document.createElement('dialog');
   box.className = 'bs-sheet bs-export';
