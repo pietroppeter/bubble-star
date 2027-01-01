@@ -55,7 +55,8 @@ assert.equal(await page.textContent(does('talk')), 'Pause'); assert.match(await 
 await page.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector('p')); getSelection().removeAllRanges(); getSelection().addRange(r); }); await rest(100);
 await talk(); await hear(6, 'about this', true); await stop(); assert.match(await text(), /tap \d+, at [\d:]+: selected “It says which/);
 // Clear begins a new talk with the same microphone
-await page.tap(does('clear')); await page.tap(does('clear')); await talk(); await hear(7, 'after clear', true); await stop();
+await page.tap(does('clear')); await page.tap(does('clear')); assert.doesNotMatch(await said(), /is kept/, 'nothing is kept after Clear');
+await talk(); await stop(); assert.match(await said(), /^Paused\. Closing/, 'nothing was said'); await talk(); await hear(7, 'after clear', true); await stop();
 assert.equal(await voices(), 1); const clean = await text(); assert.match(clean, /after clear/); assert.doesNotMatch(clean, /third/);
 // a reader who is silent at first does not lose the microphone
 await talk(); await rest(5600); assert.match(await said(), /No words yet/); assert.equal(await cuts(), 0); await hear(8, 'now I speak', true); assert.match(await said(), /now I speak/); await stop();
