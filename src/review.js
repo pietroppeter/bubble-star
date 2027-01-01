@@ -776,9 +776,10 @@ function review(root, host) {
   function brief(value) {
     return encodeURIComponent(value).replace(/%20/g, '+').replace(/%(3A|2F|2C|40|3F)/g, function (c) { return decodeURIComponent(c); });
   }
+  function toGitHub(address) { return /\/issues\/new\/?(\?|$)/.test(address); }
   function sendAll() {
     var text = wholeReview(), to = page.send, title = 'Review of “' + page.title + '”';
-    if (/\/issues\/new\/?(\?|$)/.test(to)) {
+    if (toGitHub(to)) {
       var start = to + (to.indexOf('?') < 0 ? '?' : '&') + 'title=' + brief(title) + '&body=', whole = start + brief(text);
       if (encodeURIComponent(whole).length > ON_GITHUB) {
         tooLong(text, start + brief('(Paste your review here, in place of this line.)'));
@@ -857,7 +858,9 @@ function review(root, host) {
     '<ul><li><b>Note</b>: write a comment. Select some words first to comment on them.</li>' +
     '<li><b>Talk</b>: say what you think, and tap what you are talking about.</li>' +
     '<li><b>Export</b>: copy all your comments, to send them. It appears after your first one.</li>' +
-    (page.send ? '<li><b>Send</b>: open them in a new tab, where you can read them once more and send them to the author.</li>' : '') + '</ul>' +
+    (page.send ? '<li><b>Send</b>: ' + (toGitHub(page.send) ?
+      'open a new issue on GitHub with your comments in it. You read it there and submit it, with your GitHub account.' :
+      'open them in a new tab, where you can read them once more and send them to the author.') + '</li>' : '') + '</ul>' +
     '<p>You can drag the bar out of the way.</p>' +
     '<p class="bs-build"></p>' +
     '<div class="bs-actions"><a target="_blank" rel="noopener">How it works</a><button class="bs-save">Got it</button></div></form>';

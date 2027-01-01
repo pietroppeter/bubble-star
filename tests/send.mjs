@@ -22,6 +22,8 @@ async function review(send, words, name) {   // comments on the page and presses
   const page = await context.newPage(); page.on('pageerror', e => errors.push(e.message));
   await page.goto('https://a.page/'); await page.tap('.bs-bubble');
   assert.equal(await page.locator('.bs-help li b', { hasText: /^Send$/ }).count(), send ? 1 : 0);
+  if (send) assert.equal(/on GitHub/.test(await page.textContent('.bs-help')), /github/.test(send), 'the window says where a review goes');
+  if (shots) { await page.waitForTimeout(300); await page.screenshot({ path: path.join(shots, 'send-' + name + '-help.png') }); }   // it slides in
   await page.tap('.bs-help .bs-save');
   if (send) assert.equal(await page.isVisible(does('send')), false, 'nothing to send yet');
   await page.tap(does('add')); await page.keyboard.insertText(words); await page.tap('.bs-head [data-do="done"]');
