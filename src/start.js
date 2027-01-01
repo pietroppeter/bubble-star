@@ -4,7 +4,7 @@
 //   data-source     the file the page is made from, for whoever changes it
 //   data-version, data-commit, data-updated   the page's revision, the commit it was built from and its day
 //   data-library    what the page was written for, such as "narry 0.3.1"
-//   data-talk-languages   "en-US it-IT": what a reader can speak, the default first
+//   data-talk-language   what Talk listens for, such as "it-IT"; without it, "en-US"
 //   data-old-page   the key of the page's comments in the review mode before Bubble Star (nimib-review), to bring them along
 //   data-root       a selector: the element that holds the text; without it, <main>, or else the whole body
 //   data-help       the page the ? window links to; "none" for no link

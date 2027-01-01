@@ -82,7 +82,7 @@ mark.bs-mark.bs-current { background: color-mix(in srgb, var(--bs-accent) 62%, t
 #bubble-star .bs-thumb { position: relative; }
 #bubble-star .bs-thumb img { display: block; height: 4.5rem; width: auto; border: 1px solid var(--bs-line); }
 #bubble-star .bs-thumb button { position: absolute; top: 0; right: 0; min-height: 32px; min-width: 32px; padding: 0; font-size: 1.1rem; }
-/* Talk (talk.js): the bar shows the last words heard, the language and Stop; a tap leaves a square one can see
+/* Talk (talk.js): the bar shows the last words heard and Stop; a tap leaves a square one can see
    through, with its number; a tap on it takes the tap back, a drag moves it */
 #bubble-star .bs-bar [hidden], #bubble-star .bs-bar:not(.bs-talking):not(.bs-paused) .bs-heard, #bubble-star .bs-bar:not(.bs-talking) .bs-while { display: none; }
 #bubble-star .bs-bar.bs-talking > :not(.bs-heard):not(.bs-while):not([data-do="talk"]) { display: none; }

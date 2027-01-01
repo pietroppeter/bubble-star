@@ -112,8 +112,7 @@ assert.equal(await page.locator('.bs-dot').count(), 1, 'the buttons of the heade
 await hear('I like the top, but this title is long.', true);
 await page.evaluate(() => window.voices.at(-1).onend()); await rest(300);
 assert.equal(await page.evaluate(() => window.voices.length), 2, 'it listens again after it stopped');
-await page.tap(does('language')); await rest(200);
-assert.equal(await page.evaluate(() => window.voices.at(-1).lang), 'it-IT');
+assert.equal(await page.evaluate(() => window.voices.at(-1).lang), 'en-US');
 await hear('e adesso premo questo'); await page.locator(link).scrollIntoViewIfNeeded(); await page.tap(link); await rest(1500);
 await hear('mi piace'); await rest(100); await hear('mi piace molto'); await rest(100);
 assert.equal(page.url(), url, 'the link was not followed');

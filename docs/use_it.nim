@@ -51,7 +51,7 @@ Settings are attributes of the script tag:
 | `data-library` | what the page was written for, such as `narry 0.3.1`, shown beside the revision | left out |
 | `data-page` | the name the comments are kept under in the browser | the path of the page |
 | `data-root` | a CSS selector for the element that holds the text | `main`, or the whole body |
-| `data-talk-languages` | the languages a reader can speak, the default first: `en-US it-IT` | `en-US` |
+| `data-talk-language` | the language *Talk* listens for, one for the whole page, such as `it-IT` | `en-US` |
 | `data-old-page` | for a page that had `nimib-review`, the review mode before Bubble Star: the name its comments were kept under, so that they come along | nothing is looked for |
 | `data-send` | where a review goes, for the button *Send* ([below](#a-button-to-send-the-review)) | no such button: the reader copies the review with *Export* |
 | `data-help` | the page that the help window links to (the **?** in the bar opens it); write `none` for no link | [How a review works](../how-to-review/) |
