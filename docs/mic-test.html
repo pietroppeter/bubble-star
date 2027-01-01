@@ -1,0 +1,78 @@
+<!doctype html>
+<!-- Tries several ways to make an iPhone hear a second talk after Stop (WebKit bug 321436). Opened by hand on a phone; it sends nothing. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Which way hears you again?</title>
+<style>
+body{margin:0 auto;max-width:34rem;padding:1.2rem;font:18px/1.45 system-ui,sans-serif;color:#222;background:#fbfaf7}
+h1{font-size:1.4rem;margin:.2rem 0 .6rem}button{font:inherit;font-weight:600;padding:.9rem 1rem;border:2px solid #6b2346;border-radius:.6rem;background:#6b2346;color:#fff;width:100%}
+button.light{background:none;color:#6b2346;margin:.3rem 0}button:disabled{opacity:.45}#say{min-height:4.5em;font-size:1.15rem;margin:1rem 0}ol{padding-left:1.4rem}li{margin:.3rem 0}textarea{width:100%;height:11rem;box-sizing:border-box;font:13px/1.4 ui-monospace,monospace}
+</style></head><body>
+<h1>Which way hears you again?</h1>
+<div id="say"></div><div id="act"></div><ol id="list"></ol>
+<script>
+var R = window.SpeechRecognition || window.webkitSpeechRecognition, KEY = 'again-test', rec = null, mine = null;
+var STEPS = [
+  ['first', 'First talk', 'one'],
+  ['pause', 'After a pause, microphone never closed', 'two'],
+  ['stop', 'After Stop, as Bubble Star does today', 'three'],
+  ['voice', 'After Stop, the phone speaks first', 'four'],
+  ['load', 'After Stop and a reload, starting by itself', 'five'],
+  ['loadtap', 'After Stop and a reload, starting with a tap', 'six']
+];
+var state = JSON.parse(sessionStorage.getItem(KEY) || 'null') || { browser: '', at: 0, out: [] };
+var el = function (id) { return document.getElementById(id); };
+function save() { sessionStorage.setItem(KEY, JSON.stringify(state)); }
+function wait(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+function say(t) { el('say').textContent = t; }
+function button(text, go, light) { var b = document.createElement('button'); b.textContent = text; if (light) b.className = 'light'; b.onclick = go; el('act').appendChild(b); return b; }
+function clear() { el('act').textContent = ''; }
+function list() { el('list').innerHTML = ''; state.out.forEach(function (o) { var li = document.createElement('li'); li.textContent = o.name + ': ' + (o.heard ? 'heard “' + o.heard + '”' : 'nothing heard'); el('list').appendChild(li); }); }
+function open() {
+  var m = mine = { told: [], text: '' }; var r = rec = new R();
+  r.lang = 'en-US'; r.continuous = true; r.interimResults = true;
+  ['start', 'audiostart', 'soundstart', 'speechstart', 'speechend', 'audioend', 'end', 'error'].forEach(function (n) { r.addEventListener(n, function (e) { m.told.push(n === 'error' ? 'error:' + e.error : n); if (n === 'end') m.ended = true; }); });
+  r.onresult = function (e) { var t = ''; for (var i = 0; i < e.results.length; i++) t += ' ' + e.results[i][0].transcript; m.text = t.trim(); };
+  try { r.start(); } catch (e) { m.told.push('refused:' + e.name); }
+  return m;
+}
+async function close() { if (!rec) return; var m = mine; try { rec.stop(); } catch (e) {} for (var i = 0; i < 20 && !m.ended; i++) await wait(100); rec = null; }
+async function listen(before) {   // up to 9 seconds for something new
+  for (var i = 0; i < 90; i++) { await wait(100); if (mine.text && mine.text !== before) { await wait(1200); return mine.text.slice(mine.text.indexOf(before) === 0 ? before.length : 0).trim(); } }
+  return '';
+}
+function speak() { return new Promise(function (ok) { if (!window.speechSynthesis) return ok(); var u = new SpeechSynthesisUtterance('Ready'); u.lang = 'en-US'; u.onend = u.onerror = ok; speechSynthesis.speak(u); setTimeout(ok, 4000); }); }
+async function run() {
+  var s = STEPS[state.at], way = s[0], before = ''; clear(); say('Wait…');
+  if (way === 'pause') before = mine.text;
+  else if (way === 'voice') { await speak(); await wait(400); open(); }
+  else open();
+  say('Say “' + s[2] + '” now, two or three times.');
+  var heard = await listen(before);
+  state.out.push({ way: way, name: s[1], heard: heard, told: mine.told.join(' ') }); state.at++; save(); list(); next();
+}
+async function next() {
+  clear(); var s = STEPS[state.at];
+  if (!s) { await close(); return end(); }
+  if (s[0] === 'pause') { say('Now say nothing for five seconds. The microphone stays on.'); await wait(5000); }
+  else if (s[0] !== 'first') { say('Closing the microphone…'); await close(); }
+  if (s[0].indexOf('load') === 0 && !state.loaded) { state.loaded = true; save(); await wait(400); location.reload(); return; }
+  state.loaded = false; save();
+  if (s[0] === 'load') return run();
+  say('Step ' + (state.at + 1) + ' of ' + STEPS.length + '. Press the button, then say “' + s[2] + '”.');
+  button('Press, then say “' + s[2] + '”', run);
+}
+function end() {
+  clear(); say('Done. Copy the result and paste it in the chat.');
+  var t = document.createElement('textarea'); t.readOnly = true;
+  t.value = 'Microphone test, in ' + state.browser + '\n' + navigator.userAgent + '\n' + state.out.map(function (o) { return o.way + ': ' + (o.heard ? 'HEARD ' + o.heard : 'NOTHING') + ' (' + o.told + ')'; }).join('\n');
+  button('Copy the result', async function () { try { await navigator.clipboard.writeText(t.value); } catch (e) { t.select(); document.execCommand('copy'); } this.textContent = 'Copied'; });
+  el('act').appendChild(t);
+  button('Start over', function () { sessionStorage.removeItem(KEY); location.reload(); }, true);
+}
+list();
+if (!R) say('This browser cannot turn speech into text.');
+else if (state.at || state.loaded) next();
+else {
+  say('Six short steps, about a minute. In each you say one word. Which browser is this?');
+  ['Safari', 'Arc', 'Another one'].forEach(function (b) { button(b, function () { state.browser = b; save(); next(); }, true); });
+}
+</script></body></html>
