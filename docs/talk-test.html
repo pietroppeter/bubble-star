@@ -1,0 +1,89 @@
+<!doctype html>
+<!-- Asks whether Talk needs to be told the language: opened by hand on a phone, with Bubble Star itself on it. Three tries, by the address:
+     ?try=none (the browser is told no language), ?try=english, ?try=italian. None of them shows a button for the language. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Talk test</title>
+<style>
+body{margin:0;font:18px/1.5 system-ui,sans-serif;color:#222;background:#fbfaf7}main{display:block;max-width:34rem;margin:0 auto;padding:1.2rem 1.2rem 9rem}
+h1{font-size:1.6rem;line-height:1.2;margin:.2rem 0 .8rem}h2{font-size:1.15rem;margin:2.2rem 0 .3rem}p{margin:.4rem 0 .7rem}
+.read{margin:.6rem 0;padding:.8rem 1rem;border-left:5px solid #a0309a;background:#f3e9f2;font-size:1.25rem;line-height:1.35}
+.look{margin:.8rem 0 0;padding:.7rem;background:#ece8df}.look small{display:block;margin-bottom:.4rem;color:#555;font-size:.85rem}
+.why{color:#555;font-size:.95rem}.why b{color:#7a2476}
+.bar{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:0 1.1rem;padding:.55rem .8rem;border:1px solid #1f1f1f;background:#fffdf8;font-size:15px;line-height:1.3}
+.bar .words{flex:1 1 9rem}.bar .line{flex:1 0 100%;padding-bottom:.45rem;margin-bottom:.45rem;border-bottom:1px solid #bbb}.bar .dark{background:#1f1f1f;color:#fffdf8;font-weight:700;padding:.35rem .6rem}
+.bar.warn{border:3px solid #d9a91e;font-weight:700}a{color:#7a2476}#tries a,#tries b{display:block;padding:.6rem 0}
+</style></head><body><main>
+<h1>Does Talk need to know the language?</h1>
+<p>This test takes about two minutes. Here Bubble Star shows <b>no question and no button about the language</b>. You say one sentence in English and one in Italian, and we see what it writes.</p>
+<p><b>This try: <span id="which"></span>.</b></p>
+
+<h2>Before you start</h2>
+<p>Close the browser completely (swipe it away from the open apps), then open it again on this page.</p>
+<p class="why"><b>Why:</b> on an iPhone the browser may hear nothing once its microphone has been used and turned off. Only closing the browser repairs that.</p>
+
+<h2>1. Open the review</h2>
+<p>Press the bubble with a star, at the bottom right. If a window explains what it is, press <b>Got it</b>.</p>
+<p class="why"><b>Why:</b> this is the bar that readers see. There should be no <i>EN</i> in it.</p>
+<div class="look"><small>It should look like this:</small><div class="bar"><span>×</span><b>?</b><span>Note</span><span>Talk</span></div></div>
+
+<h2>2. Press Talk</h2>
+<p>If the phone asks for the microphone, allow it. Nothing should ask for a language.</p>
+<p class="why"><b>Why:</b> this is the press that had become two presses. Here it is one again.</p>
+<div class="look"><small>It should look like this:</small><div class="bar"><span class="words">Listening: scroll, speak, tap</span><span class="dark">Pause</span></div></div>
+
+<h2>3. Read these two sentences aloud</h2>
+<p>First in English:</p>
+<p class="read">The green tiles are too small on my phone.</p>
+<p>Wait two seconds, whatever the bar shows. Then in Italian, without pressing anything (you can scroll; a tap on the page leaves a purple square, and does no harm):</p>
+<p class="read" lang="it">Le mattonelle verdi sono troppo piccole sul mio telefono.</p>
+<div class="look"><small>While you speak, the bar should show the last words you said, such as:</small><div class="bar"><span class="words">… too small on my phone</span><span class="dark">Pause</span></div></div>
+
+<p class="why"><b>Why:</b> this is the question of the test. If the browser understands any language, both sentences come out right. If it listens for one only, the other becomes wrong words, such as <i>lemon tonnelly vary</i>.</p>
+
+<h2>4. Press Pause</h2>
+<div class="look"><small>After a second or two it should look like this:</small><div class="bar"><span class="line">Paused. What you said is kept. Closing the review turns the microphone off.</span><span>×</span><b>?</b><span>Note</span><span>Talk</span><b>1</b><span>Export</span></div></div>
+
+<h2>5. Press Talk again, and read this</h2>
+<p class="read">This is my second talk.</p>
+<p>The words should appear as before. Then press <b>Pause</b>.</p>
+<p class="why"><b>Why:</b> the second talk is the one that used to hear nothing on your phone. It should work here too.</p>
+
+<h2>6. Send me the result</h2>
+<p>Press <b>Export</b>, and paste in our chat. The text says which try it was. If something did not look as it does here, add a line about it.</p>
+<div class="look"><small>Right after the press, the bar should say that it copied:</small><div class="bar"><span class="line">Paused. What you said is kept. Closing the review turns the microphone off.</span><span>×</span><b>?</b><span>Note</span><span>Talk</span><b>1</b><span>Copied ✓</span><span>Clear</span></div></div>
+<p class="why"><b>Why:</b> the export holds every word it wrote, and what the microphone did if something failed.</p>
+
+<h2>If it does not hear you</h2>
+<p>After about five seconds without words, the bar gets a thick yellow border:</p>
+<div class="look"><div class="bar warn"><span class="words">No words yet. If you are speaking, the microphone does not hear you.</span><span class="dark">Pause</span></div></div>
+<p>Press <b>Pause</b>, then <b>Export</b> if it is there, and tell me at which step it happened.</p>
+
+<h2>What the result tells us</h2>
+<ul>
+<li><b>Both sentences are right:</b> the choice of language is not needed, and I take it out. You are done.</li>
+<li><b>One is right and one is wrong:</b> the browser listens for one language. Do try 2, and try 3 if you like, to see what a fixed language does to each sentence.</li>
+<li><b>Nothing is written:</b> it is a fault of the microphone, and says nothing about languages.</li>
+</ul>
+<p>To do another try: press its line here, <b>then</b> close the browser completely, and open it again. It opens on the try you pressed.</p>
+<div id="tries"></div>
+</main>
+<script>
+var TRIES = { none: 'no language is named, so the browser decides', english: 'it listens for English', italian: 'it listens for Italian' };
+var now = new URLSearchParams(location.search).get('try'); if (!TRIES[now]) now = 'none';
+document.getElementById('which').textContent = TRIES[now];
+Object.keys(TRIES).forEach(function (t, i) {
+  var a = document.createElement(t === now ? 'b' : 'a'); if (t !== now) a.href = '?try=' + t;
+  a.textContent = 'Try ' + (i + 1) + ': ' + TRIES[t] + (t === now ? ' (this one)' : ''); document.getElementById('tries').appendChild(a);
+});
+if (now === 'none') {
+  // Bubble Star always names a language. Here the recogniser does not take it, and the page names none either.
+  document.documentElement.removeAttribute('lang');
+  var Real = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (Real) window.SpeechRecognition = window.webkitSpeechRecognition = function () {
+    var r = new Real(); Object.defineProperty(r, 'lang', { get: function () { return ''; }, set: function () {} }); return r;
+  };
+}
+var s = document.createElement('script'); s.src = 'bubble-star.js';
+s.dataset.page = 'talk-test-' + now; s.dataset.title = 'Talk test: ' + TRIES[now] + ' (this browser is set to ' + navigator.language + ')';
+s.dataset.talkLanguages = now === 'italian' ? 'it-IT' : 'en-US';
+document.body.appendChild(s);
+</script></body></html>
