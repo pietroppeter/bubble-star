@@ -34,7 +34,7 @@ await shot('p1-before');
 await talk(); assert.match(await said(), /Listening/); assert.equal(await page.isVisible(does('language')), false, 'the language is chosen before');
 await hear(0, 'the first talk'); await page.tap(does('talk')); await rest(300); await hear(0, 'the first talk ends'); await rest(1100);   // words on their way at Stop
 // the pause says what it is, and hides no button
-assert.match(await said(), /^Paused, not writing/); assert.ok(await page.isVisible('.bs-heard')); await shot('p2-pause');
+assert.match(await said(), /^Paused\. What you said is kept/); assert.ok(await page.isVisible('.bs-heard')); await shot('p2-pause');
 for (const b of ['talk', 'add', 'export']) assert.ok(await page.isVisible(does(b)), b);
 assert.equal(await page.isVisible(does('told')), false); assert.equal(await page.textContent(does('talk')), 'Talk');
 // what is said in the pause is thrown away, and so is the part of a phrase that began in it
@@ -46,15 +46,23 @@ await talk(); await hear(4, 'a third one', true); await stop();
 assert.equal(await cuts(), 0, 'the microphone was never closed'); assert.equal(await voices(), 1);
 const out = await text();
 assert.match(out, /the first talk ends the second talk works on and on a third one/, out); assert.doesNotMatch(out, /secret|quiet/); assert.match(out, /talks: 1/);
+// one press that comes twice is one press; a second one a little later goes on at once, and the bar says so
+await talk(); await hear(5, 'once more', true); await page.evaluate(() => { const b = document.querySelector('.bs-bar [data-do="talk"]'); b.click(); b.click(); }); await rest(1400);
+assert.match(await said(), /^Paused/); assert.equal(await page.textContent(does('talk')), 'Talk');
+await talk(); await page.tap(does('talk')); await rest(600); await page.tap(does('talk')); await rest(100);
+assert.equal(await page.textContent(does('talk')), 'Pause'); assert.match(await said(), /Listening/); assert.equal(await page.isVisible(does('told')), false); await stop();
+// words selected before Talk are the first thing pointed at
+await page.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector('p')); getSelection().removeAllRanges(); getSelection().addRange(r); }); await rest(100);
+await talk(); await hear(6, 'about this', true); await stop(); assert.match(await text(), /tap \d+, at [\d:]+: selected “It says which/);
 // Clear begins a new talk with the same microphone
-await page.tap(does('clear')); await page.tap(does('clear')); await talk(); await hear(5, 'after clear', true); await stop();
+await page.tap(does('clear')); await page.tap(does('clear')); await talk(); await hear(7, 'after clear', true); await stop();
 assert.equal(await voices(), 1); const clean = await text(); assert.match(clean, /after clear/); assert.doesNotMatch(clean, /third/);
 // a reader who is silent at first does not lose the microphone
-await talk(); await rest(5600); assert.match(await said(), /No words yet/); assert.equal(await cuts(), 0); await hear(6, 'now I speak', true); assert.match(await said(), /now I speak/); await stop();
+await talk(); await rest(5600); assert.match(await said(), /No words yet/); assert.equal(await cuts(), 0); await hear(8, 'now I speak', true); assert.match(await said(), /now I speak/); await stop();
 // closing the review turns it off, and the next talk, if it hears nothing, says what to do
 await page.tap('[data-bubble-star]'); await rest(100); assert.equal(await cuts(), 1); await page.tap('[data-bubble-star]'); await rest(100);
 assert.equal(await page.isVisible('.bs-heard'), false, 'no pause without a microphone');
-await talk(); await hear(0, 'lost'); await rest(5300); assert.match(await said(), /Close the browser/); await shot('p4-lost');
+await talk(); assert.match(await said(), /may not hear you/, 'said before the reader speaks'); await hear(0, 'lost'); await rest(5300); assert.match(await said(), /Close the browser/); await shot('p4-lost');
 // closing the review turns it off, also in the middle of a talk
 await page.tap('[data-bubble-star]'); await rest(100); assert.equal(await page.evaluate(() => window.voices.every(v => v.gone)), true);
 // a pause of five minutes turns it off, and the bar says so

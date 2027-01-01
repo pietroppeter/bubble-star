@@ -280,7 +280,7 @@ var makeTalker = (function () {
     function ofPage(node) { return root.contains(node) && !host.contains(node); }
     var KEY = 'bubble-star-language', language = languages[0];
     try { if (languages.indexOf(localStorage.getItem(KEY)) >= 0) language = localStorage.getItem(KEY); } catch (e) {}
-    var talk = null, rec = null, on = false, session = null, failures = 0, waiting = 0, ending = 0, kept = 0, last = 0;
+    var talk = null, rec = null, on = false, session = null, failures = 0, waiting = 0, ending = 0, asked = 0, kept = 0, last = 0;
     var deaf = false, seen = [];   // the last start gave no words; what each recogniser since this start told us
     var worked = false, tries = 0, any = false;   // the microphone has worked on this page; starts that gave nothing; words since the last start
 
@@ -396,7 +396,7 @@ var makeTalker = (function () {
       r.onstart = r.onaudiostart = function () {
         if (mine !== session) return;
         mine.started = worked = true;
-        if (on && !any && !seen.renewed) options.say('Listening: scroll, speak, tap');
+        if (on && !any && !seen.renewed) options.say(HOLD && closed ? MAYBE : 'Listening: scroll, speak, tap', HOLD && closed);
       };
       r.onresult = function (e) {
         if (mine !== session) return;
@@ -431,7 +431,7 @@ var makeTalker = (function () {
       r.onend = function () {   // it may stop by itself, after a silence: then it starts again
         if (mine !== session) return;
         mine.over = true;
-        if (mine.held) { session = rec = null; clearTimeout(pausing); if (options.held) options.held(false); return; }
+        if (mine.held) { closed = true; session = rec = null; clearTimeout(pausing); if (options.held) options.held(false); return; }
         if (!on) return finish(mine.help);
         if (!mine.results && Date.now() - mine.began < 1000) failures++;
         if (failures >= 4) return finish(mine.help || 'The browser keeps stopping the microphone. ' + AGAIN);
@@ -458,6 +458,7 @@ var makeTalker = (function () {
       }, 5000);
     }
     var AGAIN = 'Press Talk to try again. If it stays silent, reload the page: what you said is kept.';
+    var MAYBE = 'Listening, but this phone may not hear you: its microphone was turned off before. If no words appear here, close the browser and open the page again.';
     var LOST = 'No words are coming. This phone may not hear again after its microphone was turned off. Close the browser and open the page again: what you said is kept.';
     function stuck() {
       wrong('the microphone did not answer');
@@ -528,11 +529,11 @@ var makeTalker = (function () {
     }
 
     function stop() {
-      if (!on) {   // pressed again while it waits for the last words: go on at once
-        if (talk && !talk.ended) { finish(); start(); }
+      if (!on) {   // pressed again while it waits for the last words: go on at once, unless it was one press that came twice
+        if (talk && !talk.ended && Date.now() - asked > 400) { finish(); start(); }
         return;
       }
-      on = false;
+      on = false; asked = Date.now();
       if (!session) return finish();   // between two recognisers there are no last words to wait for
       options.say('Waiting for the last words…');
       if (open()) { ending = setTimeout(function () { finish(); }, 1200); return; }
@@ -1039,7 +1040,7 @@ function review(root, host) {
     if (act === 'export') copyAll(b);
     if (act === 'send') sendAll();
     if (act === 'clear') { if (b.dataset.sure) clearAll(); else { b.dataset.sure = 'yes'; b.textContent = 'Clear all?'; } }
-    if (act === 'talk') { if (talker.talking()) { talker.stop(); showTalk(); } else startTalk(); }
+    if (act === 'talk') { if (talker.talking()) { talker.stop(); if (talker.listening()) told = ''; showTalk(); } else startTalk(); }
     if (act === 'language') { talker.nextLanguage(); showTalk(); }
     if (act === 'told') { told = ''; bar.classList.remove('bs-deaf'); showTalk(); }
   });
@@ -1107,13 +1108,16 @@ function review(root, host) {
   }
   function startTalk() {
     if (current >= 0) leave();
-    document.getSelection().removeAllRanges();
+    var chosen = pending, sel = document.getSelection(), box = chosen && sel.rangeCount ? sel.getRangeAt(0).getBoundingClientRect() : null;
+    sel.removeAllRanges();
     pending = null; told = '';
     bar.classList.remove('bs-deaf');
     talker.start();
+    // words selected before Talk was pressed are the first thing pointed at
+    if (chosen) talker.point('selected “' + flat(chosen.quote).trim() + '”', place(chosen.section, chosen.figure), box && box.width ? { x: box.left + box.width / 2, y: box.top + box.height / 2 } : null);
     showTalk();
   }
-  var PAUSED = 'Paused, not writing. Closing the review turns the microphone off.';
+  var PAUSED = 'Paused. What you said is kept. Closing the review turns the microphone off.';
   function showTalk() {
     var talking = talker.talking();
     bar.classList.toggle('bs-talking', talking || !!told);
