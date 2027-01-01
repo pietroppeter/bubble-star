@@ -48,6 +48,12 @@ assert.ok(await page.isVisible(does('add'))); await shot('1-open');
 await page.tap(does('help')); assert.ok(await page.isVisible('.bs-help')); assert.match(await page.getAttribute('.bs-help .bs-actions a', 'href'), /how-to-review/); await page.tap('.bs-help .bs-save');
 assert.equal(await page.isVisible(does('export')), false, 'nothing to export yet');
 
+// a comment with nothing in it is not a review: there is nothing to export, now or after a reload
+await page.tap(does('add')); assert.equal(await page.isVisible(does('export')), false, 'an empty comment cannot be exported');
+await page.keyboard.type('a'); assert.ok(await page.isVisible(does('export')), 'one letter can');
+await page.keyboard.press('Backspace'); assert.equal(await page.isVisible(does('export')), false);
+await page.reload(); assert.equal(await page.isVisible(does('export')), false); assert.equal(await page.isVisible(does('next')), false, 'the empty one is gone');
+
 // a comment on selected words, then the box
 await page.evaluate(() => {
   const p = [...document.querySelectorAll('main > p, main p')].filter(p => p.textContent.length > 120)[2];
@@ -126,6 +132,16 @@ assert.match(await text(), /comments: 1\ntalks: 1/, 'what an older revision left
 await page.tap(does('clear')); assert.equal(await page.textContent(does('clear')), 'Clear all?'); await shot('6-clear');
 await page.tap(does('clear')); assert.equal(await page.isVisible(does('export')), false); assert.equal(await page.isVisible('mark.bs-mark'), false);
 assert.equal(await page.evaluate(() => Object.keys(localStorage).filter(k => /@v/.test(k)).length), 0, 'the page is empty');
+
+// no room left in the browser: the button that says export does, with a talk alone too, and then the count is back
+await page.evaluate(() => { window.setItem = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new Error('full'); }; });
+await page.tap(does('talk')); await rest(60); await hear('no room for this', true); await page.tap(does('talk')); await rest(150);
+assert.equal(await page.textContent(does('next')), 'Storage full: export'); await shot('6-full');
+await page.tap(does('next')); await rest(100); assert.match(await text(), /no room for this/);
+assert.equal(await page.isVisible('.bs-panel'), false, 'nothing opens'); assert.ok(await page.isVisible(does('clear')));
+await page.tap(does('add')); await page.keyboard.type('Nor for this.'); await page.tap('.bs-head [data-do="done"]');
+await page.tap(does('next')); await rest(100); assert.match(await text(), /Nor for this/); assert.equal(await page.textContent(does('next')), '1', 'copied: the count is back');
+await page.evaluate(() => { Storage.prototype.setItem = window.setItem; }); await page.tap(does('clear')); await page.tap(does('clear'));
 
 // a browser that lets the page copy nothing
 await page.tap(does('add')); await page.keyboard.type('One more.'); await page.tap('.bs-head [data-do="done"]');

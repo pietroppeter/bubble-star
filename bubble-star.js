@@ -883,7 +883,7 @@ function review(root, host) {
       localStorage.setItem(MOVED, '1');
     }
   } catch (e) {}   // no room for a copy: the old ones are still there, and the next visit tries again
-  var notes = read(KEY);
+  var notes = read(KEY).filter(function (n) { return !empty(n); });   // one left open and empty is not a comment
   var current = -1, full = false, on = false;
   var copiedAll = false;   // nothing changed since the last export
 
@@ -1036,7 +1036,7 @@ function review(root, host) {
     var act = b.dataset.do;
     if (act === 'mode') setMode(!on);
     if (act === 'help') explain();
-    if (act === 'next') step(1);
+    if (act === 'next') { if (b.dataset.full) copyAll(bar.querySelector('[data-do="export"]')); else step(1); }
     if (act === 'add') add();
     if (act === 'export') copyAll(b);
     if (act === 'send') sendAll();
@@ -1055,10 +1055,12 @@ function review(root, host) {
   });
   function show() {
     var c = bar.querySelector('.bs-count');
-    c.textContent = full ? 'Storage full: export' : notes.length;
-    c.hidden = !full && !notes.length;
-    c.setAttribute('aria-label', counted(notes.length, 'comment') + ': open the first');
-    var nothing = !notes.length && !talks.length && !waiting().length;
+    var nothing = notes.every(empty) && !talks.length && !waiting().length;
+    var exporting = full && !nothing && !copiedAll;   // once it is copied, the count is back, to open what takes the room
+    c.textContent = exporting ? 'Storage full: export' : notes.length;
+    c.hidden = !exporting && !notes.length;
+    if (exporting) c.dataset.full = 'yes'; else delete c.dataset.full;
+    c.setAttribute('aria-label', exporting ? 'Storage full: export' : counted(notes.length, 'comment') + ': open the first');
     bar.querySelectorAll('[data-do="export"], [data-do="send"]').forEach(function (b) { b.hidden = nothing; });
     var clear = bar.querySelector('.bs-clear');
     clear.hidden = !copiedAll;
@@ -1283,7 +1285,7 @@ function review(root, host) {
       t.querySelector('button').addEventListener('click', function () {
         shots.splice(i, 1);
         n.images = shots.length ? shots : undefined;
-        save(); thumbs();
+        save(); thumbs(); show();
       });
       box.appendChild(t);
     });
@@ -1408,7 +1410,7 @@ function review(root, host) {
         [PREFIX + page.page + '@v', TALKS].forEach(function (start, i) {
           var v = k.slice(start.length);
           if (k.indexOf(start) !== 0 || v === page.version) return;
-          var fresh = read(k).filter(function (x) { return x.at > since; });
+          var fresh = read(k).filter(function (x) { return x.at > since && (i || !empty(x)); });
           fresh.forEach(function (x) { x.from = v; });
           if (!fresh.length) return;
           found[v] = found[v] || { version: v, notes: [], talks: [] };
