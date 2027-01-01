@@ -185,7 +185,7 @@ var makeTalker = (function () {
     function holding() { return open() && !!session.held; }
     function hold() {
       var s = session;
-      s.held = true;
+      s.held = true; clearTimeout(s.watching);
       clearTimeout(pausing); pausing = setTimeout(function () { release(true); }, PAUSE);
       if (options.held) options.held(true);
     }
@@ -338,9 +338,10 @@ var makeTalker = (function () {
     function watch(mine) {
       // It may also say that it started, and then give no words however long one speaks. Nothing tells
       // that from a reader who is silent, so a new one is tried, once, and then the reader is told.
-      setTimeout(function check() {
+      clearTimeout(mine.watching);   // after a pause the same recogniser goes on, and its wait begins again
+      mine.watching = setTimeout(function check() {
         if (mine !== session || !on || mine.results || !mine.started) return;
-        if (mine.speech && !mine.waited) { mine.waited = true; setTimeout(check, 3000); return; }   // words may be on their way
+        if (mine.speech && !mine.waited) { mine.waited = true; mine.watching = setTimeout(check, 3000); return; }   // words may be on their way
         if (seen.renewed || HOLD) { unheard(); return; }   // on an iPhone a new one would hear less
         seen.renewed = true;
         if (!any) options.say('No words yet. Trying the microphone again…', true);

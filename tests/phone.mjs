@@ -46,6 +46,9 @@ await talk(); await hear(4, 'a third one', true); await stop();
 assert.equal(await cuts(), 0, 'the microphone was never closed'); assert.equal(await voices(), 1);
 const out = await text();
 assert.match(out, /the first talk ends the second talk works on and on a third one/, out); assert.doesNotMatch(out, /secret|quiet/); assert.match(out, /talks: 1/);
+// the wait for the first words of a talk does not go on into the next one
+await talk(); await hear(5, 'a short one', true); await rest(1900); await stop(); await talk(); await rest(2200);
+assert.match(await said(), /Listening/, 'two seconds of silence are no reason to warn'); await hear(5, 'a short one'); await stop();
 // one press that comes twice is one press; a second one a little later goes on at once, and the bar says so
 await talk(); await hear(5, 'once more', true); await page.evaluate(() => { const b = document.querySelector('.bs-bar [data-do="talk"]'); b.click(); b.click(); }); await rest(1400);
 assert.match(await said(), /^Paused/); assert.equal(await page.textContent(does('talk')), 'Talk');
