@@ -53,7 +53,7 @@ mark.bs-mark.bs-current { background: color-mix(in srgb, var(--bs-accent) 62%, t
 #bubble-star .bs-head [data-do="prev"], #bubble-star .bs-head [data-do="next"] { font-size: 1.3rem; }
 #bubble-star .bs-head button:disabled { color: var(--bs-line); cursor: default; }
 #bubble-star .bs-head .bs-which, #bubble-star .bs-head .bs-whole { color: var(--bs-muted); white-space: nowrap; }
-#bubble-star .bs-head .bs-whole { margin-left: .4rem; }
+#bubble-star .bs-head .bs-whole { margin-left: .4rem; overflow: hidden; text-overflow: ellipsis; }
 #bubble-star .bs-head .bs-danger { margin-left: auto; color: var(--bs-tap); }
 #bubble-star .bs-head [data-do="done"] { font-weight: 700; }
 #bubble-star .bs-panel .bs-note { border-width: 1px 0 0; min-height: 3.4rem; }

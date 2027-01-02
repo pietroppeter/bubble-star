@@ -86,7 +86,7 @@ await moved.evaluate(() => {
   localStorage.setItem('nimib-review-copied:docs/a.nim', '2026-12-28T12:00:00Z');
   localStorage.setItem('nimib-review:docs/b.nim@v3', JSON.stringify([note('4', 'Of another page.', '2026-12-30T10:00:00Z')]));
 });
-await moved.goto('https://page.test/a/?review'); await moved.tap('.bs-help .bs-save'); assert.equal(await moved.textContent(does('next')), '1');
+await moved.goto('https://page.test/a/?review'); await moved.tap('.bs-help .bs-save'); assert.equal(await moved.textContent(does('next')), '2', 'with the one of revision 2');
 await moved.tap(does('export')); await moved.waitForTimeout(100); const brought = await moved.evaluate(() => navigator.clipboard.readText());
 assert.match(brought, /comments: 2\n/, brought); assert.match(brought, /On this revision\./); assert.match(brought, /From page revision 2\.\n\nNever copied\./); assert.doesNotMatch(brought, /Copied before|another page/);
 await moved.tap(does('clear')); await moved.tap(does('clear')); await moved.reload(); assert.equal(await moved.isVisible(does('next')), false, 'it comes along once');

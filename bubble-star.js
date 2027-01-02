@@ -51,7 +51,7 @@ color: var(--bs-ink); font: 400 16px/1.45 var(--bs-font); }\n\
 #bubble-star .bs-head [data-do=\"prev\"], #bubble-star .bs-head [data-do=\"next\"] { font-size: 1.3rem; }\n\
 #bubble-star .bs-head button:disabled { color: var(--bs-line); cursor: default; }\n\
 #bubble-star .bs-head .bs-which, #bubble-star .bs-head .bs-whole { color: var(--bs-muted); white-space: nowrap; }\n\
-#bubble-star .bs-head .bs-whole { margin-left: .4rem; }\n\
+#bubble-star .bs-head .bs-whole { margin-left: .4rem; overflow: hidden; text-overflow: ellipsis; }\n\
 #bubble-star .bs-head .bs-danger { margin-left: auto; color: var(--bs-tap); }\n\
 #bubble-star .bs-head [data-do=\"done\"] { font-weight: 700; }\n\
 #bubble-star .bs-panel .bs-note { border-width: 1px 0 0; min-height: 3.4rem; }\n\
@@ -824,7 +824,7 @@ function review(root, host) {
   }
   function drawAll() {
     unmarkAll();
-    notes.forEach(mark);
+    notes.concat(older.filter(function (x) { return !isTalk(x); })).forEach(mark);
     var idx = textIndex();
     function place(note) {   // the page's order: a comment on the whole page first, one not found last
       if (!note.quote) return -1;
@@ -894,6 +894,8 @@ function review(root, host) {
   function wasSent(marks, x) { return marks[x.id || x.at] === sign(x); }
   var sentMarks = object(SENT + page.page);
   var notes = read(KEY).filter(function (n) { return !empty(n); });   // one left open and empty is not a comment
+  var older = [];   // what older revisions of this page left and no export has copied: to read and to delete, not to change
+  function isTalk(x) { return x.lasted !== undefined; }
   var current = -1, full = false, on = false;
   var copiedAll = false;   // nothing changed since the last export
 
@@ -1057,19 +1059,21 @@ function review(root, host) {
     if (!on || !ofPage(e.target) || talker.talking() || !document.getSelection().isCollapsed) return;
     var m = e.target.closest('mark.bs-mark');
     if (m) {
-      var n = notes.find(function (x) { return x.id === m.dataset.id; });
+      var n = items().find(function (x) { return x.id === m.dataset.id; });
       if (n) select(n);
     } else if (current >= 0 && !e.target.closest('a, button')) leave();
   });
-  function items() { return notes.concat(talks); }   // what the count counts and the box goes through: the comments in the page's order, then the talks
+  // What the count counts and the box goes through: the comments in the page's order, the talks, then what older revisions of the page left. Without
+  // those a reader came here from the line of another page, which counts them, and saw nothing (Pietro, 2 January 2027).
+  function items() { return notes.concat(talks, older); }
   function show() {
-    var c = bar.querySelector('.bs-count');
-    var nothing = notes.every(empty) && !talks.length && !waiting().length;
+    var c = bar.querySelector('.bs-count'), spoken = items().filter(isTalk).length;
+    var nothing = notes.every(empty) && !talks.length && !older.length;
     var exporting = full && !nothing && !copiedAll;   // once it is copied, the count is back, to open what takes the room
     c.textContent = exporting ? 'Storage full: export' : items().length;
     c.hidden = !exporting && !items().length;
     if (exporting) c.dataset.full = 'yes'; else delete c.dataset.full;
-    c.setAttribute('aria-label', exporting ? 'Storage full: export' : [notes.length && counted(notes.length, 'comment'), talks.length && counted(talks.length, 'talk')].filter(Boolean).join(' and ') + ': open the first');
+    c.setAttribute('aria-label', exporting ? 'Storage full: export' : [items().length - spoken && counted(items().length - spoken, 'comment'), spoken && counted(spoken, 'talk')].filter(Boolean).join(' and ') + ': open the first');
     bar.querySelectorAll('[data-do="export"], [data-do="send"]').forEach(function (b) { b.hidden = nothing; });
     var send = bar.querySelector('[data-do="send"]');
     if (send) send.textContent = nothing || unsent() ? 'Send' : 'Send again';
@@ -1114,10 +1118,14 @@ function review(root, host) {
     bar.classList.toggle('bs-elsewhere', !!all.length);
     line.textContent = '';
     if (!all.length) return;
-    var a = document.createElement('a'), rest = all.slice(1).reduce(function (n, p) { return n + p.count; }, 0);
-    a.href = all[0].where.path + '?review';
-    a.textContent = all[0].where.title || all[0].where.path;
-    line.append('Also waiting: ' + all[0].count + ' on ', a, rest ? ', and ' + rest + ' on ' + (all.length > 2 ? 'other pages' : 'another page') : '');
+    var named = all.length > 3 ? 2 : all.length, rest = all.slice(named).reduce(function (n, p) { return n + p.count; }, 0);
+    all.slice(0, named).forEach(function (p, i) {   // every page by its name, unless they are many
+      var a = document.createElement('a');
+      a.href = p.where.path + '?review';
+      a.textContent = p.where.title || p.where.path;
+      line.append((i ? ', ' : 'Also waiting: ') + p.count + ' on ', a);
+    });
+    if (rest) line.append(', and ' + rest + ' on ' + (all.length - named) + ' other pages');
   }
 
   // part: talk
@@ -1161,6 +1169,14 @@ function review(root, host) {
     copiedAll = false;
     try { if (talks.length) localStorage.setItem(TALKS + page.version, JSON.stringify(talks)); else localStorage.removeItem(TALKS + page.version); full = false; } catch (e) { full = true; }
     leave(); showTalk();
+  }
+  function removeOld(x) {   // one that an older revision left, from the list of that revision
+    var key = (isTalk(x) ? TALKS : PREFIX + page.page + '@v') + x.from;
+    var left = read(key).filter(function (y) { return isTalk(x) ? y.at !== x.at : y.id !== x.id; });
+    try { if (left.length) localStorage.setItem(key, JSON.stringify(left)); else localStorage.removeItem(key); } catch (e) {}
+    older = older.filter(function (y) { return y !== x; });
+    copiedAll = false;
+    leave(); drawAll(); show();
   }
   function startTalk() {
     if (current >= 0) leave();
@@ -1247,13 +1263,13 @@ function review(root, host) {
     if (b.dataset.do === 'next') step(1);
     var item = items()[current];
     if (b.dataset.do === 'delete' && item) {   // what has words in it goes at the second press
-      if (!b.dataset.sure && (current >= notes.length || !empty(item))) { askDelete(true); return; }
-      if (current < notes.length) remove(item); else removeTalk(item);
+      if (!b.dataset.sure && (isTalk(item) || !empty(item))) { askDelete(true); return; }
+      if (older.indexOf(item) >= 0) removeOld(item); else if (isTalk(item)) removeTalk(item); else remove(item);
     }
     if (b.dataset.do === 'done') leave();
   });
   function askDelete(sure) {
-    var b = sheet.querySelector('.bs-danger'), what = current >= notes.length ? 'this talk' : 'this comment';
+    var b = sheet.querySelector('.bs-danger'), what = isTalk(items()[current]) ? 'this talk' : 'this comment';
     if (sure) b.dataset.sure = 'yes'; else delete b.dataset.sure;
     b.textContent = sure ? 'Delete?' : 'Delete';
     b.setAttribute('aria-label', 'Delete ' + what + (sure ? '? Press again to delete it' : ''));
@@ -1277,14 +1293,14 @@ function review(root, host) {
     if (was && was !== n) drop(was);
     drawAll();
     current = items().indexOf(n);
-    var spoken = current >= notes.length;
+    var spoken = isTalk(n), old = older.indexOf(n) >= 0;
     root.querySelectorAll('mark.bs-current').forEach(function (m) { m.classList.remove('bs-current'); });
     var ms = root.querySelectorAll('mark.bs-mark[data-id="' + n.id + '"]');
     ms.forEach(function (m) { m.classList.add('bs-current'); });
-    sheet.querySelector('.bs-whole').textContent = spoken ? 'talk, ' + n.lasted : n.quote ? '' : 'whole page';
+    sheet.querySelector('.bs-whole').textContent = old ? (n.from ? 'revision ' + n.from : 'older revision') : spoken ? 'talk, ' + n.lasted : n.quote ? '' : 'whole page';
     askDelete(false);
-    noteBox.contentEditable = spoken ? 'false' : 'true';
-    noteBox.setAttribute('aria-readonly', spoken);
+    noteBox.contentEditable = spoken || old ? 'false' : 'true';
+    noteBox.setAttribute('aria-readonly', spoken || old);
     noteBox.setAttribute('aria-label', spoken ? 'Talk' : 'Comment');
     noteBox.textContent = spoken ? n.text.replace(/^#+ /gm, '') : n.text || '';   // a heading of the export, without its signs
     thumbs();
@@ -1338,7 +1354,7 @@ function review(root, host) {
     show();
   });
   function thumbs() {
-    var n = notes[current], shots = (n && n.images) || [];
+    var n = items()[current], shots = (n && n.images) || [], old = older.indexOf(n) >= 0;
     var box = sheet.querySelector('.bs-thumbs');
     box.innerHTML = '';
     box.hidden = !shots.length;
@@ -1353,6 +1369,7 @@ function review(root, host) {
         n.images = shots.length ? shots : undefined;
         save(); thumbs(); show();
       });
+      if (old) t.querySelector('button').remove();
       box.appendChild(t);
     });
   }
@@ -1487,17 +1504,18 @@ function review(root, host) {
     return Object.keys(found).map(function (v) { return found[v]; })
       .sort(function (a, b) { return (parseInt(b.version, 10) || 0) - (parseInt(a.version, 10) || 0); });
   }
-  function everything() {   // on this page, with what older revisions left and no export has copied
-    return waiting().reduce(function (all, old) { return all.concat(old.notes, old.talks); }, items());
+  function findOlder() {
+    older = waiting().reduce(function (all, old) { return all.concat(old.notes, old.talks); }, []);
   }
-  function unsent() { return everything().filter(function (x) { return !wasSent(sentMarks, x); }).length; }
+  function unsent() { return items().filter(function (x) { return !wasSent(sentMarks, x); }).length; }
   function wholeReview(only) {   // everything not yet copied, as one text; or only what was not sent yet
     if (current >= 0) leave();
+    findOlder();   // again: another tab may have left some, or copied them
     var idx = textIndex(), list = notes.slice(), spoken = talks.slice();
-    waiting().forEach(function (old) {
-      old.notes.forEach(function (n) { if (n.quote) n.found = !!locate(n, idx); });
-      list = list.concat(old.notes);
-      spoken = spoken.concat(old.talks);
+    older.forEach(function (x) {
+      if (isTalk(x)) { spoken.push(x); return; }
+      if (x.quote) x.found = !!locate(x, idx);
+      list.push(x);
     });
     if (!only) return exportText(list, spoken);
     function isNew(x) { return !wasSent(sentMarks, x); }
@@ -1536,7 +1554,7 @@ function review(root, host) {
     sent();
   }
   function sent() {
-    everything().forEach(function (x) { sentMarks[x.id || x.at] = sign(x); });
+    items().forEach(function (x) { sentMarks[x.id || x.at] = sign(x); });
     try { localStorage.setItem(SENT + page.page, JSON.stringify(sentMarks)); } catch (e) {}
     if (going) { talker.forget(); going = ''; }   // the next talk is a new one, or the words just sent would go twice
     copiedAll = true;   // Clear appears
@@ -1551,8 +1569,9 @@ function review(root, host) {
   function copyAll(button) {
     toClipboard(wholeReview(), function () {
       try { localStorage.setItem(COPIED, new Date().toISOString()); } catch (e) {}
+      findOlder();   // they are copied now, and the page does not count them again
       copiedAll = true;
-      show();
+      drawAll(); show();
       say(button, 'Copied ✓');
     });
   }
@@ -1569,7 +1588,7 @@ function review(root, host) {
   }
   function clearAll() {   // every comment and talk on this page, those of older revisions too
     if (current >= 0) leave();
-    notes = []; talks = [];
+    notes = []; talks = []; older = [];
     talker.forget();
     talks = [];   // stopping it may have kept it once more
     try {
@@ -1636,7 +1655,8 @@ function review(root, host) {
     help.showModal();
   }
 
-  if (everything().length) here();   // left here before the address was kept
+  findOlder();
+  if (items().length) here();   // left here before the address was kept
   var wasOn = false;
   try { wasOn = localStorage.getItem(MODE) === '1'; } catch (e) {}
   if (new URLSearchParams(location.search).has('review')) wasOn = true;   // a link to page/?review opens the review

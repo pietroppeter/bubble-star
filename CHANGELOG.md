@@ -16,7 +16,8 @@ The first version as a library of its own, from the review mode of narry's site:
 - *Talk* starts at the first press and listens for one language: English, or the one in `data-talk-language`;
 - a second *Send* has only what is new or changed since the first, and *Send again* sends everything;
 - *Delete* asks for a second press, which is the one that deletes;
-- the bar says when comments wait on other pages of the site, with a link;
+- the bar says when comments wait on other pages of the site, with a link to each;
+- comments and talks left on an older revision of a page, and never copied, are counted on the page and can be read and deleted there;
 - on an iPhone or iPad, *Talk* soon after a reload says at once that the phone may hear nothing;
 - the window behind **?** and the export say which version and commit of Bubble Star is in use;
 - the export's format is `bubble-star/1`;
