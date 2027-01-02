@@ -17,8 +17,16 @@
       "what": "narry's pages load Bubble Star and drop their own review.js, talk.js and review.nim. Comments that a reader wrote with the old review mode and never exported come along.",
       "done_when": "narry's repository has no copy of the review mode, and its test passes with Bubble Star." },
     { "id": "send", "title": "Send a review from the page", "status": "started", "owner": "Build Bubble Star for any page",
-      "what": "A page names where its reviews go, and the bar gets a button *Send* that opens a GitHub issue, or a [pan-pan](https://github.com/pietroppeter/pantelegrafo) server, with the review in it. The button is built. pan-pan's page that receives a review is not. It stays optional: without an address, Bubble Star copies the review as before.",
+      "what": "A page names where its reviews go, and the bar gets a button *Send* that opens a GitHub issue, or a [pan-pan](https://github.com/pietroppeter/panpan) server, with the review in it. Both are built. It stays optional: without an address, Bubble Star copies the review as before.",
       "done_when": "A reader of narry's site has sent a review with it, and it has become an issue." },
+    {
+      "id": "open-comments",
+      "title": "Show the open comments of a page",
+      "status": "started",
+      "owner": "Launch Bubble Star and pan-pan",
+      "what": "A review that became an issue on GitHub says which page it is about and quotes the words of each comment. With the review open, Bubble Star reads the open issues of the site's repository, marks the same words on the page, and shows what others said, with a link to the issue. Answers stay on GitHub. Only issues that the author let in are shown: anybody can open one. Pietro's idea, 2 January 2027.",
+      "done_when": "A reader of narry's site sees the open comments of the page they read."
+    },
     { "id": "claude-artifacts", "title": "claude-artifacts uses it", "status": "planned",
       "what": "The pages there are made in many ways, so this is the first real test of one script tag for any page.",
       "done_when": "Every page there has the bubble, and shared/review is gone." },
@@ -27,8 +35,10 @@
       "done_when": "None of the three has a copy of its own." }
   ],
   "ideas": [
+    { "title": "Send a review straight to an agent", "from": "Pietro", "on": "2 Jan 2027",
+      "what": "On [pan-pan](https://github.com/pietroppeter/panpan)'s page for a review, the author gets a second button that hands it to their agent, with no public issue. pan-pan could also start the agent, by calling the address of a scheduled task of Claude. Pietro chose to wait with both on the same day." },
     { "title": "Answers that come back to the page", "from": "Pietro", "on": "31 Dec 2026",
-      "what": "When a review goes to a [pan-pan](https://github.com/pietroppeter/pantelegrafo) server, the author's answers could appear on the page, beside the comments." },
+      "what": "When a review goes to a [pan-pan](https://github.com/pietroppeter/panpan) server, the author's answers could appear on the page, beside the comments." },
     { "title": "The bar in the reader's language", "from": "Claude", "on": "31 Dec 2026",
       "what": "The words of the bar and of its window are English only, also on a page in Italian." }
   ]

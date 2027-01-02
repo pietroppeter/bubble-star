@@ -14,7 +14,7 @@ var VERSION = ${JSON.stringify(version)};
 var BUILD = { commit: '', at: '' };   // filled in the copy that the site publishes (docs/all.nim)
 var STYLE = ${JSON.stringify(style).replaceAll('\\n', '\\n\\\n')};
 
-${['talk', 'review', 'start'].map(f => read(`src/${f}.js`)).join('\n')}})();
+${['talk', 'issues', 'review', 'start'].map(f => read(`src/${f}.js`)).join('\n')}})();
 `;
 const nim = read('bubble_star.nimble').match(/^version\s*=\s*"(.*)"/m)[1];
 if (nim !== version) { console.error(`ERROR bubble_star.nimble says ${nim}, package.json ${version}`); process.exit(1); }
