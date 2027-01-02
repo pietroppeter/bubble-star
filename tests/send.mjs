@@ -22,7 +22,7 @@ async function review(send, words, name) {   // comments on the page and presses
   const page = await context.newPage(); page.on('pageerror', e => errors.push(e.message));
   await page.goto('https://a.page/'); await page.tap('.bs-bubble');
   assert.equal(await page.locator('.bs-help li b', { hasText: /^Send$/ }).count(), send ? 1 : 0);
-  if (send) assert.equal(/on GitHub/.test(await page.textContent('.bs-help')), /github/.test(send), 'the window says where a review goes');
+  if (send) assert.equal(/on GitHub/.test(await page.textContent('.bs-help')), /github|pan\.pan/.test(send), 'the window says where a review goes');
   if (shots) { await page.waitForTimeout(300); await page.screenshot({ path: path.join(shots, 'send-' + name + '-help.png') }); }   // it slides in
   await page.tap('.bs-help .bs-save');
   if (send) assert.equal(await page.isVisible(does('send')), false, 'nothing to send yet');
@@ -62,6 +62,7 @@ const twice = encodeURIComponent(most.asked[0]).length; assert.ok(twice > 7000 &
 assert.ok(most.url.searchParams.get('body').includes('plain words, '.repeat(354))); assert.equal(most.copied, '');
 const long = await review('https://github.com/someone/pages/issues/new', words + 'long '.repeat(2000), 'long');
 assert.ok(long.url.href.length < 1000); assert.match(long.url.searchParams.get('body'), /Paste your review here/); assert.ok(long.copied.includes(words), 'a long one is copied');
+await review('https://a.server/reviews/', words, 'other');
 const server = await review('https://pan.pan/send/pages', words + 'long '.repeat(2000), 'server');
 const parts = new URLSearchParams(server.url.hash.slice(1));
 assert.equal(parts.get('title'), 'Review of “A plain page”'); assert.ok(parts.get('review').includes(words + 'long long'));

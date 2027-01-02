@@ -842,6 +842,7 @@ function review(root, host) {
   function brief(value) {
     return encodeURIComponent(value).replace(/%20/g, '+').replace(/%(3A|2F|2C|40|3F)/g, function (c) { return decodeURIComponent(c); });
   }
+  function toPanPan(address) { return /\/send\/[a-z0-9-]+\/?$/.test(address); }   // pan-pan's page for reviews: …/send/SITE/
   function toGitHub(address) { return /\/issues\/new\/?(\?|$)/.test(address); }
   function sendAll() {
     var text = wholeReview(unsent() > 0), to = page.send, title = 'Review of “' + page.title + '”';
@@ -935,6 +936,7 @@ function review(root, host) {
     '<li><b>Export</b>: copy all your comments, to send them. It appears after your first one.</li>' +
     (page.send ? '<li><b>Send</b>: ' + (toGitHub(page.send) ?
       'open a new issue on GitHub with your comments in it. You read it there and submit it, with your GitHub account.' :
+      toPanPan(page.send) ? 'open your comments in a new tab. You read them there, sign in with GitHub, and send them: they become a public issue on GitHub.' :
       'open them in a new tab, where you can read them once more and send them to the author.') + '</li>' : '') + '</ul>' +
     '<p>You can drag the bar out of the way.</p>' +
     '<p class="bs-build"></p>' +
