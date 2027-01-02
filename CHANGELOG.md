@@ -21,5 +21,6 @@ The first version as a library of its own, from the review mode of narry's site:
 - the page *What this browser keeps* lists every comment and talk in the browser, to read, copy or delete, and `data-kept` links it from the bar;
 - on an iPhone or iPad, *Talk* soon after a reload says at once that the phone may hear nothing;
 - the window behind **?** and the export say which version and commit of Bubble Star is in use;
+- `data-issues` shows the comments of a page that are in open issues on GitHub, marked on their words, with a link to each issue;
 - the export's format is `bubble-star/1`;
 - `bubble_star.nim` puts it on a nimib page.

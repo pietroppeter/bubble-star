@@ -87,6 +87,20 @@ function review(root, host) {
     }
     return best === null ? null : { start: best, end: best + note.quote.length };
   }
+  // An issue has the words with every run of spaces and line breaks as one space. They are looked for in the page's text made the same way,
+  // and the place found is given in the page's own text.
+  function locateFlat(note, idx) {
+    var text = '', from = [], space = false;
+    for (var i = 0; i < idx.text.length; i++) {
+      var c = idx.text[i], blank = /\s/.test(c);
+      if (blank && space) continue;
+      space = blank;
+      text += blank ? ' ' : c;
+      from.push(i);
+    }
+    var at = locate(note, { text: text });
+    return at && { start: from[at.start], end: from[at.end - 1] + 1 };
+  }
   function common(a, b, fromEnd) {
     var n = 0;
     while (n < a.length && n < b.length &&
@@ -99,7 +113,7 @@ function review(root, host) {
   // cross a link or a paragraph). Marks only wrap text, so the text of the page stays the same.
   function mark(note) {
     if (!note.quote) return;   // a comment on the whole page has nothing to mark
-    var idx = textIndex(), at = locate(note, idx);
+    var idx = textIndex(), at = (note.issue ? locateFlat : locate)(note, idx);
     note.found = !!at;
     if (!at) return;
     idx.nodes.forEach(function (n) {
@@ -111,7 +125,7 @@ function review(root, host) {
       if (b < t.data.length) t.splitText(b);
       if (a > 0) t = t.splitText(a);
       var m = document.createElement('mark');
-      m.className = 'bs-mark';
+      m.className = 'bs-mark' + (note.issue ? ' bs-theirs' : '');
       m.dataset.id = note.id;
       t.parentNode.replaceChild(m, t);
       m.appendChild(t);
@@ -127,7 +141,7 @@ function review(root, host) {
   }
   function drawAll() {
     unmarkAll();
-    notes.concat(older.filter(function (x) { return !isTalk(x); })).forEach(mark);
+    theirs.concat(notes, older.filter(function (x) { return !isTalk(x); })).forEach(mark);
     var idx = textIndex();
     function place(note) {   // the page's order: a comment on the whole page first, one not found last
       if (!note.quote) return -1;
@@ -199,6 +213,7 @@ function review(root, host) {
   var sentMarks = object(SENT + page.page);
   var notes = read(KEY).filter(function (n) { return !empty(n); });   // one left open and empty is not a comment
   var older = [];   // what older revisions of this page left and no export has copied: to read and to delete, not to change
+  var theirs = [];   // the comments on this page in the open issues of its repository (issues.js): to read, apart from the reader's own
   function isTalk(x) { return x.lasted !== undefined; }
   var current = -1, full = false, on = false;
   var copiedAll = false;   // nothing changed since the last export
@@ -243,7 +258,7 @@ function review(root, host) {
     toggle.setAttribute('aria-pressed', on ? 'true' : 'false');
     toggle.hidden = own && (on || page.button === 'none');   // the bar takes the place of the floating one
     bar.hidden = !on;
-    if (on) drawAll(); else { if (talker.listening() && !talker.keepsOpen) talker.stop(); talker.release(); leave(); unmarkAll(); pending = null; }
+    if (on) { drawAll(); askIssues(); } else { if (talker.listening() && !talker.keepsOpen) talker.stop(); talker.release(); leave(); unmarkAll(); pending = null; }
     putAll();
     show(); showTalk();
     if (on && !explained()) explain();
@@ -320,7 +335,7 @@ function review(root, host) {
   bar.setAttribute('role', 'toolbar');
   bar.setAttribute('aria-label', 'Review mode');
   bar.innerHTML =
-    '<span class="bs-heard" aria-live="polite"></span><span class="bs-others" hidden></span>' +
+    '<span class="bs-heard" aria-live="polite"></span><span class="bs-others" hidden></span><button type="button" data-do="theirs" class="bs-issues" hidden></button>' +
     (own ? '<button type="button" data-do="mode" aria-label="Close review">×</button>' : '') +   // a button of the page's own closes it too
     '<button type="button" data-do="help" class="bs-ask" aria-label="What is this bar?">?</button>' +
     '<button type="button" data-do="add" class="bs-add">Note</button>' +
@@ -352,6 +367,7 @@ function review(root, host) {
     if (act === 'mode') setMode(!on);
     if (act === 'help') explain();
     if (act === 'next') { if (b.dataset.full) copyAll(bar.querySelector('[data-do="export"]')); else step(1); }
+    if (act === 'theirs') select(theirs[0]);
     if (act === 'add') add();
     if (act === 'export') copyAll(b);
     if (act === 'send') sendAll();
@@ -363,13 +379,28 @@ function review(root, host) {
     if (!on || !ofPage(e.target) || talker.talking() || !document.getSelection().isCollapsed) return;
     var m = e.target.closest('mark.bs-mark');
     if (m) {
-      var n = items().find(function (x) { return x.id === m.dataset.id; });
+      var n = items().concat(theirs).find(function (x) { return x.id === m.dataset.id; });
       if (n) select(n);
     } else if (current >= 0 && !e.target.closest('a, button')) leave();
   });
   // What the count counts and the box goes through: the comments in the page's order, the talks, then what older revisions of the page left. Without
   // those a reader came here from the line of another page, which counts them, and saw nothing (Pietro, 2 January 2027).
   function items() { return notes.concat(talks, older); }
+  var inIssues = false;   // the box shows one of theirs: ‹ and › go through those
+  function listed() { return inIssues ? theirs : items(); }
+  function mine() { return inIssues ? undefined : notes[current]; }   // the reader's own comment in the box, which can change
+  function askIssues() {
+    openComments(page, function (list) {
+      if (!on || JSON.stringify(list.map(name)) === JSON.stringify(theirs.map(name))) return;
+      function name(c) { return c.id + c.text; }
+      if (inIssues) leave();
+      theirs = list;
+      var chosen = pending;   // the marks are drawn again, which takes a selection away
+      if (document.getSelection().isCollapsed && !talker.talking()) drawAll(); else theirs.forEach(mark);
+      pending = chosen;
+      show();
+    });
+  }
   function show() {
     var c = bar.querySelector('.bs-count'), spoken = items().filter(isTalk).length;
     var nothing = notes.every(empty) && !talks.length && !older.length;
@@ -390,8 +421,11 @@ function review(root, host) {
     add.textContent = pending ? 'Comment ✓' : 'Note';   // says what it will do: on the words, or on the page
     add.classList.toggle('bs-selected', !!pending);
     add.setAttribute('aria-label', pending ? 'Comment on the selected text' : 'Comment on the whole page');
-    sheet.querySelector('.bs-which').textContent = (current + 1) + ' of ' + items().length;
-    sheet.querySelectorAll('[data-do="prev"], [data-do="next"]').forEach(function (b) { b.disabled = items().length < 2; });
+    var others = bar.querySelector('.bs-issues');
+    others.hidden = !theirs.length;
+    others.textContent = counted(theirs.length, 'comment') + ' in open issues';
+    sheet.querySelector('.bs-which').textContent = (current + 1) + ' of ' + listed().length;
+    sheet.querySelectorAll('[data-do="prev"], [data-do="next"]').forEach(function (b) { b.disabled = listed().length < 2; });
   }
 
   // The comments a reader left on other pages of this site, and neither copied nor sent, are said in a line over the buttons, with a link to
@@ -419,7 +453,7 @@ function review(root, host) {
   function showOthers(may) {
     var line = bar.querySelector('.bs-others'), all = may ? elsewhere() : [];
     line.hidden = !all.length;
-    bar.classList.toggle('bs-elsewhere', !!all.length);
+    bar.classList.toggle('bs-elsewhere', !!(all.length || theirs.length));
     line.textContent = '';
     if (!all.length) return;
     var named = all.length > 3 ? 2 : all.length, rest = all.slice(named).reduce(function (n, p) { return n + p.count; }, 0);
@@ -552,6 +586,7 @@ function review(root, host) {
     '<span class="bs-which" aria-live="polite"></span>' +
     '<button type="button" data-do="next" aria-label="Next">›</button>' +
     '<span class="bs-whole"></span>' +
+    '<a class="bs-issue" target="_blank" rel="noopener" hidden></a>' +
     '<button type="button" data-do="delete" class="bs-danger">Delete</button>' +
     '<button type="button" data-do="done">Done</button></div>' +
     '<div class="bs-note" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Comment"' +
@@ -566,7 +601,7 @@ function review(root, host) {
     if (!b) return;
     if (b.dataset.do === 'prev') step(-1);
     if (b.dataset.do === 'next') step(1);
-    var item = items()[current];
+    var item = inIssues ? null : items()[current];
     if (b.dataset.do === 'delete' && item) {   // what has words in it goes at the second press
       if (!b.dataset.sure && (isTalk(item) || !empty(item))) { askDelete(true); return; }
       if (older.indexOf(item) >= 0) removeOld(item); else if (isTalk(item)) removeTalk(item); else remove(item);
@@ -574,7 +609,7 @@ function review(root, host) {
     if (b.dataset.do === 'done') leave();
   });
   function askDelete(sure) {
-    var b = sheet.querySelector('.bs-danger'), what = isTalk(items()[current]) ? 'this talk' : 'this comment';
+    var b = sheet.querySelector('.bs-danger'), item = listed()[current], what = item && isTalk(item) ? 'this talk' : 'this comment';
     if (sure) b.dataset.sure = 'yes'; else delete b.dataset.sure;
     b.textContent = sure ? 'Delete?' : 'Delete';
     b.setAttribute('aria-label', 'Delete ' + what + (sure ? '? Press again to delete it' : ''));
@@ -594,20 +629,25 @@ function review(root, host) {
     noteBox.focus({ preventScroll: true });
   }
   function select(n) {
-    var was = notes[current];
+    var was = mine();
     if (was && was !== n) drop(was);
     drawAll();
-    current = items().indexOf(n);
+    inIssues = !!n.issue;
+    current = listed().indexOf(n);
     var spoken = isTalk(n), old = older.indexOf(n) >= 0;
     root.querySelectorAll('mark.bs-current').forEach(function (m) { m.classList.remove('bs-current'); });
     var ms = root.querySelectorAll('mark.bs-mark[data-id="' + n.id + '"]');
     ms.forEach(function (m) { m.classList.add('bs-current'); });
-    sheet.querySelector('.bs-whole').textContent = old ? (n.from ? 'revision ' + n.from : 'older revision') : spoken ? 'talk, ' + n.lasted : n.quote ? '' : 'whole page';
+    var link = sheet.querySelector('.bs-issue');
+    link.hidden = !inIssues;
+    sheet.querySelector('.bs-danger').hidden = inIssues;
+    if (inIssues) { link.href = n.url; link.textContent = 'Issue ' + n.number + (n.answers ? ', ' + counted(n.answers, 'answer') : ''); }
+    sheet.querySelector('.bs-whole').textContent = inIssues ? '@' + n.who : old ? (n.from ? 'revision ' + n.from : 'older revision') : spoken ? 'talk, ' + n.lasted : n.quote ? '' : 'whole page';
     askDelete(false);
-    noteBox.contentEditable = spoken || old ? 'false' : 'true';
-    noteBox.setAttribute('aria-readonly', spoken || old);
+    noteBox.contentEditable = spoken || old || inIssues ? 'false' : 'true';
+    noteBox.setAttribute('aria-readonly', spoken || old || inIssues);
     noteBox.setAttribute('aria-label', spoken ? 'Talk' : 'Comment');
-    noteBox.textContent = spoken ? n.text.replace(/^#+ /gm, '') : n.text || '';   // a heading of the export, without its signs
+    noteBox.textContent = inIssues ? (ms.length ? '' : n.where + (n.quote ? ', on words that are no longer here: “' + n.quote + '”' : '') + '\n\n') + n.text : spoken ? n.text.replace(/^#+ /gm, '') : n.text || '';   // a heading of the export, without its signs
     thumbs();
     sheet.hidden = false;
     putSheet();
@@ -616,14 +656,15 @@ function review(root, host) {
     show();
   }
   function step(d) {
-    var all = items();
+    var all = listed();
     if (!all.length) return;
     var target = all[((current < 0 ? (d > 0 ? -1 : 0) : current) + d + all.length) % all.length];
     if (target !== all[current]) select(target);
   }
   function leave() {   // close the sheet; an empty comment goes
-    var n = notes[current];
+    var n = mine();
     current = -1;
+    inIssues = false;
     sheet.hidden = true;
     noZoom(false);
     if (n) drop(n);
@@ -651,7 +692,7 @@ function review(root, host) {
     window.scrollBy({ top: words.top - top - 24, behavior: 'smooth' });
   }
   noteBox.addEventListener('input', function () {
-    var n = notes[current];
+    var n = mine();
     if (!n) return;
     n.text = noteBox.innerText.trim();
     askDelete(false);
@@ -659,7 +700,7 @@ function review(root, host) {
     show();
   });
   function thumbs() {
-    var n = items()[current], shots = (n && n.images) || [], old = older.indexOf(n) >= 0;
+    var n = listed()[current], shots = (n && n.images) || [], old = older.indexOf(n) >= 0;
     var box = sheet.querySelector('.bs-thumbs');
     box.innerHTML = '';
     box.hidden = !shots.length;
@@ -694,7 +735,7 @@ function review(root, host) {
   }
   noteBox.addEventListener('paste', function (e) {   // an image goes to the screenshots, text stays plain text
     e.preventDefault();
-    var n = notes[current];
+    var n = mine();
     var files = [].filter.call(e.clipboardData.files || [], function (f) { return /^image\//.test(f.type); });
     Promise.all(files.map(function (b) { return shrink(b, 900, 0.72); })).then(function (srcs) {
       if (!srcs.length || !n) return;
@@ -827,7 +868,7 @@ function review(root, host) {
     var some = list.filter(isNew), said = spoken.filter(isNew);
     return exportText(some, said, list.length + spoken.length - some.length - said.length);
   }
-  // Send opens the address of data-send in a new tab, with the review in it. Bubble Star itself makes no request: the reader
+  // Send opens the address of data-send in a new tab, with the review in it. Bubble Star itself sends nothing: the reader
   // sees the text there, signs in there, and presses the button that makes it public. Two kinds of address are known:
   //   a new issue on GitHub (…/issues/new), which takes the title and the text after the ?, up to a limit;
   //   any other, such as pan-pan, which gets them after the #. A browser never sends that part to a server: the page there reads it.

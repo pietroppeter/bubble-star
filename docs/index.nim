@@ -45,7 +45,7 @@ Each comment quotes the words it is about and names their section, so a person o
 
 ## What it does not do
 
-- **It sends nothing by itself.** The comments stay in the reader's browser until the reader copies them, or presses *Send* on a page that has that button. There is no server and no account of its own.
+- **It sends nothing by itself.** The comments stay in the reader's browser until the reader copies them, or presses *Send* on a page that has that button. There is no server and no account of its own. A page can also [show the comments in its open issues](use-it/#the-comments-in-open-issues), which the reader's browser reads from GitHub.
 - **It does not show one reader's comments to another.**
 - **It does not recognise speech by itself.** The browser does, and Safari and Chrome may send the sound to Apple or Google for that. In a browser that cannot do it, *Talk* says so, and *Note* still works.
 

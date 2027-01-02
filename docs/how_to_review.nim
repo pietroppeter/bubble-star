@@ -35,6 +35,10 @@ Press **Talk**, allow the microphone, and say what you think while you scroll. W
 
 *Talk* needs a browser that can turn speech into text, such as Safari or Chrome. Any other browser tells you so when you press the button.
 
+## Read what others said
+
+On some pages, words have a dashed line under them, and the bar says *3 comments in open issues*. These are comments that others sent and that are still open on GitHub. Tap the words, or that line in the bar, to read a comment. It says who wrote it and links to its issue, where you can answer. You cannot change or delete these comments on the page, and your own are counted apart.
+
 ## Send it
 
 1. Press **Export**. Everything you wrote and said on the page is copied as one text.
@@ -55,6 +59,7 @@ After *Export* or *Send* a button **Clear** appears in the bar. It deletes your 
 nbNote """
 - **Your comments stay in your browser** until you paste them somewhere, or press *Send* on a page that has it. Bubble Star sends them to nobody by itself, and they are still there when you come back in the same browser. On this site, [What this browser keeps](../kept/) lists them all, to read, copy or delete.
 - **Your voice may leave your device.** The browser turns it into words, and to do that it may send the sound to its maker: Apple for Safari, Google for Chrome.
+- **On a page that shows comments from open issues,** your browser asks GitHub for them when you open the review. GitHub sees your network address, as it does when you visit its site. What you write is not part of that request.
 """
 
 nbText: """

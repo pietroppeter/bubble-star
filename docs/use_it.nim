@@ -55,6 +55,7 @@ Settings are attributes of the script tag:
 | `data-old-page` | for a page that had `nimib-review`, the review mode before Bubble Star: the name its comments were kept under, so that they come along | nothing is looked for |
 | `data-kept` | a page that lists everything the browser keeps, for the line about comments that wait on other pages. [Ours](../kept/) shows only what was written on the sites of its own domain: for yours, copy it there | no link |
 | `data-send` | where a review goes, for the button *Send* ([below](#a-button-to-send-the-review)) | no such button: the reader copies the review with *Export* |
+| `data-issues` | the repository on GitHub, as `OWNER/REPOSITORY`, whose open issues are shown on the page ([below](#the-comments-in-open-issues)) | the reader sees only their own comments |
 | `data-help` | the page that the help window links to (the **?** in the bar opens it); write `none` for no link | [How a review works](../how-to-review/) |
 | `data-button` | write `none` for no floating bubble; your own button and `?review` still open the review | the bubble floats, unless the page has its own button |
 
@@ -73,9 +74,23 @@ Without this setting, a reader copies the review with *Export* and pastes it whe
 ```
 
 - **A new issue on GitHub**, as above. The reader signs in to GitHub, sees the title and the text filled in, and submits the issue under their own name. You need no server. GitHub accepts a limited length: a review of about 4,500 characters still fits in the link. A longer one is copied, and a window tells the reader to paste it in the issue.
-- **A server of yours.** For any other address, the title and the text come after the `#`, as `#title=…&review=…`. A browser does not send that part to the server: a script of the page there reads it, shows it to the reader, and sends it when the reader says so. [pan-pan](https://github.com/pietroppeter/pantelegrafo) is meant to have such a page. It does not have one yet.
+- **A server of yours.** For any other address, the title and the text come after the `#`, as `#title=…&review=…`. A browser does not send that part to the server: a script of the page there reads it, shows it to the reader, and sends it when the reader says so. [pan-pan](https://github.com/pietroppeter/panpan) is such a server: it opens the issue for a reader who signs in with GitHub, so a long review needs no pasting, and its page also offers GitHub's own form.
 
 Bubble Star is not told whether the reader sent the review in the end. So the comments stay on the page, and *Clear* appears in the bar.
+
+## The comments in open issues
+
+When reviews arrive as issues on GitHub, the page can show them to every reader:
+
+```html
+<script src="bubble-star.js" data-issues="OWNER/REPOSITORY" data-source="docs/guide.md" defer></script>
+```
+
+When a reader opens the review, the words that somebody commented on have a dashed line under them, and the bar counts the comments. A tap shows a comment, who wrote it, and a link to its issue, where people answer. A comment leaves the page when its issue is closed.
+
+- **Which issues are shown.** Anybody can open an issue, and its words would appear on your page. So Bubble Star shows a review that a member of the repository wrote. Any other review is shown after you give its issue the label `on-page`. This also holds for a review that a reader sent through pan-pan.
+- **Which page a comment belongs to.** The issue has to hold a review as *Export* writes it. Its `source` is compared with the page's `data-source`, or its address when one of the two has no source.
+- **What is asked of GitHub.** The reader's browser asks GitHub for the 100 newest open issues and pull requests, so GitHub sees the reader's network address. It asks only when a review is opened, and keeps the answer for five minutes. The repository has to be public. GitHub answers 60 such requests an hour to one network address. After that, the page shows no comments of others until the hour has passed.
 
 ## The colours
 
@@ -118,12 +133,12 @@ nbSave
 
 `bubble_star.nim` is in the same repository. Install it with `nimble install https://github.com/pietroppeter/bubble-star`, or put a clone on the path. `nbBubbleStar` reads the notebook's file, its revision and its commit from git when the page is built. The revision is the number of commits that changed the notebook.
 
-`nbBubbleStar()` writes the whole script into the HTML, so the page works as a single file. For a site with many pages, `nbBubbleStar(tsrc = "../bubble-star.js")` loads a shared copy instead. The other arguments are settings of the table above with a `t` in front, as nimib writes the arguments of its blocks: `tlibrary` is `data-library`, and `ttalkLanguages` is `data-talk-languages`. The others are `thelp`, `tpage`, `ttitle`, `troot`, `tbutton`, `toldPage` and `tsend`.
+`nbBubbleStar()` writes the whole script into the HTML, so the page works as a single file. For a site with many pages, `nbBubbleStar(tsrc = "../bubble-star.js")` loads a shared copy instead. The other arguments are settings of the table above with a `t` in front, as nimib writes the arguments of its blocks: `tlibrary` is `data-library`, and `ttalkLanguage` is `data-talk-language`. The others are `thelp`, `tpage`, `ttitle`, `troot`, `tbutton`, `toldPage`, `tkept`, `tsend` and `tissues`.
 
 ## Where it works
 
 - The page needs a text that stays as it is while it is read, such as an article or documentation. An application that redraws its page would lose the marks.
 - The tests run in Chromium at the size of a phone. The review mode Bubble Star comes from is used on an iPhone, in Safari. This version has not been tried there yet.
-- If your site sends a `Content-Security-Policy` header, it has to allow the script (`script-src https://pietroppeter.github.io`, or your own address) and the styles it adds (`style-src 'unsafe-inline'`).
+- If your site sends a `Content-Security-Policy` header, it has to allow the script (`script-src https://pietroppeter.github.io`, or your own address) and the styles it adds (`style-src 'unsafe-inline'`). With `data-issues` it also has to allow `connect-src https://api.github.com`.
 """
 nbSave

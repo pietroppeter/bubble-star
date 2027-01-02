@@ -10,6 +10,7 @@
 //   data-help       the page the ? window links to; "none" for no link
 //   data-kept       the page that lists what the browser keeps (docs/kept.nim), on the same domain: the line about other pages links it
 //   data-send       where a review goes: a new issue on GitHub (https://github.com/OWNER/REPO/issues/new) or a pan-pan server; adds the button Send
+//   data-issues     the repository on GitHub, OWNER/REPO, whose open issues hold reviews: the comments about this page are shown on it
 //   data-button     "none": no bubble that floats, on a page without a button of its own
 var tag = document.currentScript, page = {};
 Object.keys(tag ? tag.dataset : {}).forEach(function (k) { page[k] = tag.dataset[k]; });
