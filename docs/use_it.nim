@@ -90,7 +90,7 @@ When a reader opens the review, the words that somebody commented on have a dash
 
 - **Which issues are shown.** Anybody can open an issue, and its words would appear on your page. So Bubble Star shows a review that a member of the repository wrote. Any other review is shown after you give its issue the label `on-page`. This also holds for a review that a reader sent through pan-pan.
 - **Which page a comment belongs to.** The issue has to hold a review as *Export* writes it. Its `source` is compared with the page's `data-source`, or its address when one of the two has no source.
-- **What is asked of GitHub.** The reader's browser asks GitHub for the 100 newest open issues and pull requests, so GitHub sees the reader's network address. It asks only when a review is opened, and keeps the answer for five minutes. The repository has to be public. GitHub answers 60 such requests an hour to one network address. After that, the page shows no comments of others until the hour has passed.
+- **What is asked of GitHub.** The reader's browser asks GitHub for the 100 newest open issues and pull requests, so GitHub sees the reader's network address. It asks when a review is opened and when the reader comes back to the tab, at most once a minute in each tab, and again after *Send*. The repository has to be public. GitHub answers 60 such requests an hour to one network address. After that, the page shows no comments of others until the hour has passed.
 
 ## The colours
 
