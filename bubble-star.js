@@ -707,14 +707,16 @@ var makeTalker = (function () {
 // Anybody can open an issue, and its words would be on the author's page. So an issue counts when somebody of the repository wrote it, or when
 // it has the label on-page, which only they can give. pan-pan opens every issue in the name of the repository's owner, and its first line says
 // who wrote the review: a reader's needs the label too.
-var LET_IN = ['OWNER', 'MEMBER', 'COLLABORATOR'], LABEL = 'on-page', FRESH = 5 * 60 * 1000;
+var LET_IN = ['OWNER', 'MEMBER', 'COLLABORATOR'], LABEL = 'on-page', FRESH = 60 * 1000;
 function openComments(page, done) {
   var repo = page.issues, key = 'bubble-star-issues:' + repo, kept = null;
   if (!/^[\w.-]+\/[\w.-]+$/.test(repo || '')) return;
-  // GitHub answers 60 requests an hour to somebody who is not signed in, so one answer serves every page for five minutes
+  // GitHub answers 60 requests an hour to somebody who is not signed in, so one answer serves every page of a tab for a minute, and
+  // no more. It was five minutes: Pietro sent a review, loaded its page again and did not find it (2 January 2027). The browser keeps the answer
+  // for another minute unless it is told to ask whether it changed (no-cache)
   try { kept = JSON.parse(sessionStorage.getItem(key)); } catch (e) {}
   if (kept && Date.now() - kept.at < FRESH) { give(kept.list); return; }
-  fetch('https://api.github.com/repos/' + repo + '/issues?state=open&per_page=100', { headers: { Accept: 'application/vnd.github+json' } })
+  fetch('https://api.github.com/repos/' + repo + '/issues?state=open&per_page=100', { cache: 'no-cache', headers: { Accept: 'application/vnd.github+json' } })
     .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(function (all) {
       var list = [];
@@ -734,6 +736,7 @@ function openComments(page, done) {
     }));
   }
 }
+function forgetIssues(page) { try { sessionStorage.removeItem('bubble-star-issues:' + page.issues); } catch (e) {} }   // the next look asks GitHub
 function sender(issue) { return (/^@\u200b?([\w-]+) sent this review through /.exec(issue.body || '') || [])[1]; }
 function readIssue(issue, repo) {   // the text of an export, back to its comments; [] for an issue that is not one
   // pan-pan puts an invisible space after an @, so that a name in a review calls nobody
@@ -1165,6 +1168,8 @@ function review(root, host) {
       show();
     });
   }
+  // the reader comes back from another tab, where a review may have become an issue
+  document.addEventListener('visibilitychange', function () { if (on && document.visibilityState === 'visible') askIssues(); });
   function show() {
     var c = bar.querySelector('.bs-count'), spoken = items().filter(isTalk).length;
     var nothing = notes.every(empty) && !talks.length && !older.length;
@@ -1674,6 +1679,7 @@ function review(root, host) {
     try { localStorage.setItem(SENT + page.page, JSON.stringify(sentMarks)); } catch (e) {}
     if (going) { talker.forget(); going = ''; }   // the next talk is a new one, or the words just sent would go twice
     copiedAll = true;   // Clear appears
+    forgetIssues(page);   // it may be an issue soon: coming back to this tab asks again
     show(); showTalk();
   }
   function tooLong(text, to) {   // the review is copied, and a window says to paste it, before anything opens
