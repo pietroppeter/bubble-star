@@ -16,8 +16,8 @@
     { "id": "narry", "title": "narry uses it", "status": "done", "owner": "Build Bubble Star for any page", "post": "narry-uses-it",
       "what": "narry's pages load Bubble Star and drop their own review.js, talk.js and review.nim. Comments that a reader wrote with the old review mode and never exported come along.",
       "done_when": "narry's repository has no copy of the review mode, and its test passes with Bubble Star." },
-    { "id": "send", "title": "Send a review from the page", "status": "started", "owner": "Build Bubble Star for any page",
-      "what": "A page names where its reviews go, and the bar gets a button *Send* that opens a GitHub issue, or a [pan-pan](https://github.com/pietroppeter/panpan) server, with the review in it. Both are built. It stays optional: without an address, Bubble Star copies the review as before.",
+    { "id": "send", "title": "Send a review from the page", "status": "done", "owner": "Build Bubble Star for any page",
+      "post": "there-and-back", "what": "A page names where its reviews go, and the bar gets a button *Send* that opens a GitHub issue, or a [pan-pan](https://github.com/pietroppeter/panpan) server, with the review in it. Both are built. It stays optional: without an address, Bubble Star copies the review as before.",
       "done_when": "A reader of narry's site has sent a review with it, and it has become an issue." },
     {
       "id": "open-comments",
