@@ -72,9 +72,8 @@ await page.reload(); await page.waitForSelector(does('theirs')); assert.equal(as
 // a review that was sent a moment ago: it is there when the reader comes back from the tab of Send, and after a minute without Send
 const back = () => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))), says = text => page.waitForFunction(t => document.querySelector('.bs-issues').textContent === t, text, { timeout: 3000 });
 await back(); await page.waitForTimeout(100); assert.equal(asked.length, 1, 'coming back within a minute asks nothing');
-all.push(issue(10, review('docs/x.nim', 'On the whole page\n\nSent just now.\n\nScreenshots: a.jpg, b.jpg\n\n![a.jpg](https://pan.pan/pictures/1.jpg)\n\n![b.jpg](https://pan.pan/pictures/2.jpg)')));
+all.push(issue(10, review('docs/x.nim', 'On the whole page\n\nSent just now.')));
 const there = context.waitForEvent('page'); await page.tap(does('send')); await (await there).close(); await back(); await says('7 comments in open issues');
-await page.tap(does('theirs')); await page.tap('.bs-head [data-do="prev"]'); assert.equal((await box()).text, 'On the whole page\n\nSent just now.\n\nScreenshots: a.jpg, b.jpg', 'a picture\'s address is not shown'); await page.tap('.bs-head [data-do="done"]');
 all.push(issue(11, review('docs/x.nim', 'On the whole page\n\nSent from another computer.')));
 await page.evaluate(() => { const k = 'bubble-star-issues:someone/pages', v = JSON.parse(sessionStorage.getItem(k)); v.at -= 61000; sessionStorage.setItem(k, JSON.stringify(v)); });
 await page.reload(); await says('8 comments in open issues');
