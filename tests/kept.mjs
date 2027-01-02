@@ -47,7 +47,7 @@ if (shots) await page.screenshot({ path: path.join(shots, 'kept.png') });
 await page.tap('.kept-these'); assert.equal(await bar(), '4 selected'); await page.tap('.kept-copy'); await page.waitForTimeout(100);
 // the same comments and talks, in the same words: what differs is the head, and that the list names the revision of each
 const body = t => t.slice(t.indexOf('```\n\n') + 5).split(/\n(?=## )/).map(s => s.replace(/^## (Talk )?\d+/, '## $1n').replace(/From page revision 4\.\n\n/, '').replace(/\(Not found on the page any more\.\)\n\n/, '').replace(/review-\S+\.jpg/, 'JPG').trim()).sort();
-const text = await copied(); assert.deepEqual(body(text), body(exported)); assert.match(text, /^# Review of “Page \/one\/”\n[\s\S]*page: "https:\/\/a\.page\/one\/"\nsource: "docs\/one\/x\.nim"\n[\s\S]*comments: 3\ntalks: 1\n/);
+const text = await copied(); assert.deepEqual(body(text), body(exported)); assert.match(text, /^# Review of \[“Page \/one\/”\]\(https:\/\/a\.page\/one\/\)\n[\s\S]*page: "https:\/\/a\.page\/one\/"\nsource: "docs\/one\/x\.nim"\n[\s\S]*comments: 3\ntalks: 1\n/);
 assert.equal(await bar(), 'Copied 4 ✓'); assert.deepEqual(await choice(), ['Not copied yet: 1', 'All: 7']); assert.equal(await cards(), 5, 'they stay in sight until the next press');
 await page.reload(); assert.equal(await cards(), 1); await page.tap('.kept-choice button >> nth=1'); assert.equal(await cards(), 7);
 assert.match(await page.textContent('#kept'), /nobody knows if it was copied/);

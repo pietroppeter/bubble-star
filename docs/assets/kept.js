@@ -59,7 +59,9 @@
   function flat(s) { return String(s || '').replace(/\s+/g, ' '); }
   function textOf(p, items) {
     var notes = items.filter(function (i) { return !i.talk; }), talks = items.filter(function (i) { return i.talk; });
-    var out = ['# Review of “' + p.title + '”', '', '```yaml', 'format: bubble-star/1', 'title: ' + JSON.stringify(p.title)];
+    var title = '“' + p.title + '”';
+    if (p.path) title = '[' + title.replace(/[\\[\]]/g, '\\$&') + '](' + (location.origin + p.path).replace(/\(/g, '%28').replace(/\)/g, '%29') + ')';   // leads to the page
+    var out = ['# Review of ' + title, '', '```yaml', 'format: bubble-star/1', 'title: ' + JSON.stringify(p.title)];
     if (p.path) out.push('page: ' + JSON.stringify(location.origin + p.path));
     if (p.where.source) out.push('source: ' + JSON.stringify(p.where.source)); else if (p.name !== p.path) out.push('kept_as: ' + JSON.stringify(p.name));
     out.push('exported: ' + JSON.stringify(new Date().toISOString()), 'comments: ' + notes.length, 'talks: ' + talks.length, 'made_with: "Bubble Star, what this browser keeps"', '```', '');

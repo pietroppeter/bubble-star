@@ -41,11 +41,11 @@ When an issue is closed, its comments leave the page.
 
 ## What was checked
 
-[narry](https://pietroppeter.github.io/narry/), the array library whose pages Bubble Star comes from, uses both settings, with pan-pan for *Send*. On 2 January Pietro sent a short test comment from one of its pages, and it arrived whole as [issue 540](https://github.com/pietroppeter/narry/issues/540). Pietro then closed the issue. Later we opened the same page in Chromium, at the size of a phone. Our test answered in place of GitHub, with issue 540 marked as open, and the comment appeared on the page.
+[narry](https://pietroppeter.github.io/narry/), the array library whose pages Bubble Star comes from, uses both settings, with pan-pan for *Send*. On 2 January Pietro sent a short test comment from one of its pages, and it arrived whole as [issue 540](https://github.com/pietroppeter/narry/issues/540). While the issue was open, the comment showed on the page. Then he closed the issue.
 
 On the same pages a review of 18,000 characters reached pan-pan's page whole. It was not sent, because our test cannot sign in to GitHub.
 
-Two things are not checked. We have not seen `data-issues` work with GitHub's own answer, because the computer that runs our tests is not allowed to ask GitHub for it. And nobody has sent a review by voice through pan-pan.
+Not checked: a review by voice sent through pan-pan. Our own tests answer in place of GitHub, because the computer that runs them is not allowed to ask it.
 
 ## More about it
 

@@ -800,9 +800,14 @@ function review(root, host) {
     return (section && section.title ? 'In “' + section.title + '”' + (section.id ? ' (#' + section.id + ')' : '') : 'At the top') +
       (number ? ', section ' + number : '') + (figure ? ', figure ' + figure : '');
   }
+  // in an issue the title leads back to the page; a page on a disk has no address that anybody else can open
+  function linked(title) {
+    if (!/^https?:$/.test(location.protocol)) return '“' + title + '”';
+    return '[“' + title.replace(/[\\[\]]/g, '\\$&') + '”](' + (location.origin + location.pathname).replace(/\(/g, '%28').replace(/\)/g, '%29') + ')';
+  }
   function exportText(list, spoken, before) {
     // a chat shows a pasted text as Markdown: a yaml fence is a tidy box under the title.
-    var out = ['# Review of “' + page.title + '”' + (page.version ? ', page revision ' + page.version : ''), '',
+    var out = ['# Review of ' + linked(page.title) + (page.version ? ', page revision ' + page.version : ''), '',
       '```yaml',
       'format: bubble-star/1',
       'title: ' + yaml(page.title),
