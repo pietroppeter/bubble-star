@@ -11,6 +11,7 @@ A reader commented on a web page, by writing or by talking, and pasted the expor
 
 - The YAML block says which page (`page`, `title`) and how many `comments` and `talks` follow. Count them: a long paste can arrive cut short. If the numbers do not match, say so. `sent_before` is how many more an earlier review of the same reader had, from the same page: they are not in this one.
 - `source`, `version` and `commit` are there when the page gives them: the file to change, the page's revision, and the commit it was built from. Without `source`, find the file by searching for the quoted words.
+- Several reviews can follow each other in one paste, each with its title and its YAML block, one for each page: the reader chose them from the list of what their browser keeps. `kept_as` is there when neither address nor file is known: the name the comments were kept under.
 - **A comment** is a section `## n. Where`. `> quote` is the text the reader selected, as the page shows it, and `Around it` tells apart a quote that is on the page more than once. `On the whole page` has no quote. `Replace with: ...` and `Remove` are said in the note.
 - `Screenshots: ...` names images that the reader attaches apart. If they are named and missing, ask for them.
 - `From page revision 7 (commit a1b2c3d).` is a comment on an older revision. `(Not found on the page any more.)` means that the words have changed since. Check whether it was already done before you apply it.
