@@ -114,7 +114,7 @@ func state*(s: string): string =
 
 # ---- the page
 
-const sitePages* = [("", "Home"), ("use-it", "Use it"), ("how-to-review", "How a review works"), ("roadmap", "Roadmap"),
+const sitePages* = [("", "Home"), ("use-it", "Use it"), ("how-to-review", "How a review works"), ("kept", "What is kept"), ("roadmap", "Roadmap"),
                     ("decisions", "Decisions"), ("devlog", "Devlog"), ("working-rules", "Working rules")]
   ## The pages: the folder and the name. The footer of every page links them.
 
@@ -137,7 +137,7 @@ func pageFooter(blk: JsonNode, nb: Nb): string =
 func pageText(blk: JsonNode, nb: Nb): string = pageHtml(blk{"text"}.getStr)
 func nothing(blk: JsonNode, nb: Nb): string = ""
 
-proc mark(content: string): string = "?v=" & toHex(hash(content)).toLowerAscii[^8 .. ^1]
+proc mark*(content: string): string = "?v=" & toHex(hash(content)).toLowerAscii[^8 .. ^1]
   ## Ends the address of a shared file, and changes with it: a browser that keeps yesterday's file asks for the new one.
 
 proc usePage*(nb: var Nb, folder, part, description: string, title = "", depth = -1) =
@@ -155,7 +155,7 @@ proc usePage*(nb: var Nb, folder, part, description: string, title = "", depth =
   c["stylesheet"] = %(&"""<meta name="description" content="{esc(description)}">""" & "\n" &
     """<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2280%22>💬</text></svg>">""" & "\n" &
     &"""<link rel="stylesheet" href="{home}assets/site.css{mark(siteCss())}">""" & "\n" &
-    bubbleStarTag(nb.doc.thisFile.string, src = home & "bubble-star.js" & mark(bubbleStarJs), help = linkTo(home, "how-to-review")))
+    bubbleStarTag(nb.doc.thisFile.string, src = home & "bubble-star.js" & mark(bubbleStarJs), help = linkTo(home, "how-to-review"), kept = linkTo(home, "kept")))
   for key in ["highlight", "nb_style"]: c[key] = %""
   c["disableHighlightJs"] = %true
   nb.backend.partials["header"] = pageHeader
@@ -163,6 +163,17 @@ proc usePage*(nb: var Nb, folder, part, description: string, title = "", depth =
   nb.backend.partials["nbText"] = pageText
   nb.backend.partials["left"] = nothing
   nb.backend.partials["right"] = nothing
+
+# ---- what this browser keeps
+
+newNbBlock(NbKept):
+  home: string
+  version: string
+  toHtml: &"""<div id="kept"><noscript>This list needs JavaScript.</noscript></div><script src="{blk.home}assets/kept.js{blk.version}" defer></script>"""
+
+template nbKept*() =
+  ## The list of the page *What this browser keeps*, drawn by docs/assets/kept.js.
+  nb.add newNbKept(home = nb.doc.context["home"].getStr, version = mark(readFile(docsDir / "assets" / "kept.js")))
 
 # ---- the devlog
 

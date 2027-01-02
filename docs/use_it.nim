@@ -53,6 +53,7 @@ Settings are attributes of the script tag:
 | `data-root` | a CSS selector for the element that holds the text | `main`, or the whole body |
 | `data-talk-language` | the language *Talk* listens for, one for the whole page, such as `it-IT` | `en-US` |
 | `data-old-page` | for a page that had `nimib-review`, the review mode before Bubble Star: the name its comments were kept under, so that they come along | nothing is looked for |
+| `data-kept` | a page that lists everything the browser keeps, for the line about comments that wait on other pages. [Ours](../kept/) shows only what was written on the sites of its own domain: for yours, copy it there | no link |
 | `data-send` | where a review goes, for the button *Send* ([below](#a-button-to-send-the-review)) | no such button: the reader copies the review with *Export* |
 | `data-help` | the page that the help window links to (the **?** in the bar opens it); write `none` for no link | [How a review works](../how-to-review/) |
 | `data-button` | write `none` for no floating bubble; your own button and `?review` still open the review | the bubble floats, unless the page has its own button |

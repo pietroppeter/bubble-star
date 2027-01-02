@@ -876,12 +876,13 @@ function review(root, host) {
       localStorage.setItem(MOVED, '1');
     }
   } catch (e) {}   // no room for a copy: the old ones are still there, and the next visit tries again
+  // PICKED is written by the page that lists what the browser keeps (docs/assets/kept.js): the ones a reader copied there, with the same sign.
   // For the bar of another page of this site: where the comments of this one are. What was sent is remembered too, each comment and talk
   // with a short sign of its words, so that one changed afterwards counts as new.
-  var WHERE = 'bubble-star-where:', SENT = 'bubble-star-sent:', placed = false;
+  var WHERE = 'bubble-star-where:', SENT = 'bubble-star-sent:', PICKED = 'bubble-star-picked:', placed = false;
   function here() {
     if (placed) return;
-    try { localStorage.setItem(WHERE + page.page, JSON.stringify({ path: location.pathname, title: page.title })); placed = true; } catch (e) {}
+    try { localStorage.setItem(WHERE + page.page, JSON.stringify({ path: location.pathname, title: page.title, source: page.source || '' })); placed = true; } catch (e) {}
   }
   function object(key) {
     try { return JSON.parse(localStorage.getItem(key)) || {}; } catch (e) { return {}; }
@@ -1099,9 +1100,9 @@ function review(root, host) {
         [PREFIX, 'bubble-star-talks:'].forEach(function (start, i) {
           var name = k.slice(start.length, k.lastIndexOf('@v'));
           if (k.indexOf(start) !== 0 || name === page.page) return;
-          var p = found[name] = found[name] || { count: 0, last: '', since: localStorage.getItem('bubble-star-copied:' + name) || '', sent: object(SENT + name), where: object(WHERE + name) };
+          var p = found[name] = found[name] || { count: 0, last: '', since: localStorage.getItem('bubble-star-copied:' + name) || '', sent: object(SENT + name), picked: object(PICKED + name), where: object(WHERE + name) };
           read(k).forEach(function (x) {
-            if (!(i || !empty(x)) || !(x.at > p.since) || wasSent(p.sent, x)) return;
+            if (!(i || !empty(x)) || !(x.at > p.since) || wasSent(p.sent, x) || wasSent(p.picked, x)) return;
             p.count++;
             if (x.at > p.last) p.last = x.at;
           });
@@ -1126,6 +1127,7 @@ function review(root, host) {
       line.append((i ? ', ' : 'Also waiting: ') + p.count + ' on ', a);
     });
     if (rest) line.append(', and ' + rest + ' on ' + (all.length - named) + ' other pages');
+    if (page.kept) { var list = document.createElement('a'); list.href = page.kept; list.textContent = 'See them all'; line.append('. ', list); }
   }
 
   // part: talk
@@ -1486,14 +1488,14 @@ function review(root, host) {
   function waiting() {
     // what older revisions of this page left in this browser and no export has copied yet, the
     // newest revision first: [{ version, notes, talks }]
-    var since = '', found = {};
+    var since = '', found = {}, picked = object(PICKED + page.page);
     try {
       since = localStorage.getItem(COPIED) || '';
       Object.keys(localStorage).forEach(function (k) {
         [PREFIX + page.page + '@v', TALKS].forEach(function (start, i) {
           var v = k.slice(start.length);
           if (k.indexOf(start) !== 0 || v === page.version) return;
-          var fresh = read(k).filter(function (x) { return x.at > since && (i || !empty(x)); });
+          var fresh = read(k).filter(function (x) { return x.at > since && (i || !empty(x)) && !wasSent(picked, x); });
           fresh.forEach(function (x) { x.from = v; });
           if (!fresh.length) return;
           found[v] = found[v] || { version: v, notes: [], talks: [] };
@@ -1597,7 +1599,7 @@ function review(root, host) {
       });
     } catch (e) {}
     sentMarks = {};
-    try { localStorage.removeItem(SENT + page.page); } catch (e) {}
+    try { [SENT, PICKED].forEach(function (k) { localStorage.removeItem(k + page.page); }); } catch (e) {}
     full = false; copiedAll = false;
     drawAll(); show(); showTalk();
   }
@@ -1673,6 +1675,7 @@ function review(root, host) {
 //   data-old-page   the key of the page's comments in the review mode before Bubble Star (nimib-review), to bring them along
 //   data-root       a selector: the element that holds the text; without it, <main>, or else the whole body
 //   data-help       the page the ? window links to; "none" for no link
+//   data-kept       the page that lists what the browser keeps (docs/kept.nim), on the same domain: the line about other pages links it
 //   data-send       where a review goes: a new issue on GitHub (https://github.com/OWNER/REPO/issues/new) or a pan-pan server; adds the button Send
 //   data-button     "none": no bubble that floats, on a page without a button of its own
 var tag = document.currentScript, page = {};

@@ -45,7 +45,7 @@ Some pages also have a button **Send**. It opens a new tab with your comments al
 
 If you comment on the page again after *Send*, the next *Send* has only what is new or changed. When nothing is new, the button says **Send again** and sends everything once more: nobody tells the page whether you submitted the first one. *Export* always copies everything.
 
-If you left comments on other pages of the same site, and have neither copied nor sent them, a line in the bar says how many, with a link to each page. Comments you left on an older revision of a page are counted and can be read there too, until you copy them. It shows after *Export* or *Send*, and on a page where you have no comments.
+If you left comments on other pages of the same site, and have neither copied nor sent them, a line in the bar says how many, with a link to each page. It shows after *Export* or *Send*, and on a page where you have no comments. Comments you left on an older revision of a page are counted and can be read on that page too, until you copy them.
 
 After *Export* or *Send* a button **Clear** appears in the bar. It deletes your comments from the page, so you can start again. To delete one comment or talk, open it and press **Delete** twice.
 
@@ -53,7 +53,7 @@ After *Export* or *Send* a button **Clear** appears in the bar. It deletes your 
 """
 
 nbNote """
-- **Your comments stay in your browser** until you paste them somewhere, or press *Send* on a page that has it. Bubble Star sends them to nobody by itself, and they are still there when you come back in the same browser.
+- **Your comments stay in your browser** until you paste them somewhere, or press *Send* on a page that has it. Bubble Star sends them to nobody by itself, and they are still there when you come back in the same browser. On this site, [What this browser keeps](../kept/) lists them all, to read, copy or delete.
 - **Your voice may leave your device.** The browser turns it into words, and to do that it may send the sound to its maker: Apple for Safari, Google for Chrome.
 """
 

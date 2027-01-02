@@ -3,7 +3,7 @@
 {.warning[UnusedImport]: off.}
 import std/[os, osproc, strutils]
 import theme, blocks
-import index, use_it, how_to_review, roadmap, decisions, working_rules
+import index, use_it, how_to_review, kept, roadmap, decisions, working_rules
 import devlog/index as devlogIndex
 import devlog/a_star_of_its_own, devlog/narry_uses_it
 
