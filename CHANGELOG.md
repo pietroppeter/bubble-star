@@ -22,6 +22,7 @@ The first version as a library of its own, from the review mode of narry's site:
 - on an iPhone or iPad, *Talk* soon after a reload says at once that the phone may hear nothing;
 - the window behind **?** and the export say which version and commit of Bubble Star is in use;
 - `data-issues` shows the comments of a page that are in open issues on GitHub, marked on their words, with a link to each issue;
+- *Send* hands the screenshots to a pan-pan server, which puts them in the issue; for GitHub's own form, a window says to paste them;
 - the title of a review is a link to its page, so an issue leads back to it;
 - the export's format is `bubble-star/1`;
 - `bubble_star.nim` puts it on a nimib page.
