@@ -893,15 +893,17 @@ function review(root, host) {
   function toPanPan(address) { return /\/send\/[a-z0-9-]+\/?$/.test(address); }   // pan-pan's page for reviews: …/send/SITE/
   function toGitHub(address) { return /\/issues\/new\/?(\?|$)/.test(address); }
   function sendAll() {
-    var text = wholeReview(unsent() > 0), to = page.send, title = 'Review of “' + page.title + '”';
+    var only = unsent() > 0, text = wholeReview(only), to = page.send, pictures = 0, title = 'Review of “' + page.title + '”';
+    items().forEach(function (x) { if (!only || !wasSent(sentMarks, x)) pictures += (x.images || []).length; });
     if (toGitHub(to)) {
       var start = to + (to.indexOf('?') < 0 ? '?' : '&') + 'title=' + brief(title) + '&body=', whole = start + brief(text);
       if (encodeURIComponent(whole).length > ON_GITHUB) {
-        tooLong(text, start + brief('(Paste your review here, in place of this line.)'));
+        toClipboard(text, function () { first(start + brief('(Paste your review here, in place of this line.)'), true, pictures); });
         return;
       }
       to = whole;
     } else to += '#title=' + encodeURIComponent(title) + '&review=' + encodeURIComponent(text);
+    if (pictures) { first(to, false, pictures); return; }
     var a = document.createElement('a');
     a.href = to; a.target = '_blank'; a.rel = 'noopener';
     a.click();
@@ -915,11 +917,18 @@ function review(root, host) {
     forgetIssues(page);   // it may be an issue soon: coming back to this tab asks again
     show(); showTalk();
   }
-  function tooLong(text, to) {   // the review is copied, and a window says to paste it, before anything opens
-    toClipboard(text, function () {
-      long.querySelector('a').href = to;
-      long.showModal();
-    });
+  // What the reader has to paste is said in a window before anything opens: a review that is too long, which is copied by now, and the
+  // pictures, which no address can hold. Pietro sent one, and his issue had only its name (2 January 2027).
+  function first(to, tooLong, pictures) {
+    var one = pictures === 1;
+    long.querySelector('.bs-where').textContent = tooLong ? 'A long review' : one ? 'Your picture is not sent' : 'Your pictures are not sent';
+    long.querySelector('.bs-too-long').hidden = !tooLong;
+    long.querySelector('.bs-pictures').hidden = !pictures;
+    long.querySelector('.bs-pictures').textContent = (tooLong ? (one ? 'Your picture is' : 'Your ' + pictures + ' pictures are') + ' not in it. ' : 'Send takes only the text. ') +
+      'Once the review is sent, come back here, press ' + (one ? 'the picture' : 'each picture') + ' in your comment, then Copy image, and paste it ' + (toGitHub(to) || toPanPan(page.send) ? 'into the issue.' : 'there.');
+    long.querySelector('a').textContent = tooLong ? 'Open the issue' : 'Send the text';
+    long.querySelector('a').href = to;
+    long.showModal();
   }
   function copyAll(button) {
     toClipboard(wholeReview(), function () {
@@ -964,9 +973,9 @@ function review(root, host) {
   var area = box.querySelector('textarea');
   var long = document.createElement('dialog');
   long.className = 'bs-sheet bs-long';
-  long.setAttribute('aria-label', 'A long review');
-  long.innerHTML = '<form method="dialog"><p class="bs-where">A long review</p>' +
-    '<p>Your review is too long to travel in a link to GitHub, so <b>it has been copied</b>. Open the new issue and paste it there, in place of the line you find.</p>' +
+  long.setAttribute('aria-label', 'Before you send');
+  long.innerHTML = '<form method="dialog"><p class="bs-where"></p>' +
+    '<p class="bs-too-long">Your review is too long to travel in a link to GitHub, so <b>it has been copied</b>. Open the new issue and paste it there, in place of the line you find.</p><p class="bs-pictures"></p>' +
     '<div class="bs-actions"><button>Not now</button><a class="bs-go" target="_blank" rel="noopener">Open the issue</a></div></form>';
   host.appendChild(long);
   long.querySelector('a').addEventListener('click', function () { long.close(); sent(); });

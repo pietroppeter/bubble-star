@@ -68,6 +68,36 @@ const parts = new URLSearchParams(server.url.hash.slice(1));
 assert.equal(parts.get('title'), 'Review of “A plain page”'); assert.ok(parts.get('review').includes(words + 'long long'));
 assert.deepEqual(server.asked.filter(a => !a.includes('favicon')).map(a => a.split('#')[0]), ['https://pan.pan/send/pages'], 'the server is not told what the review says');
 
+// a picture cannot travel in an address: a window says so before anything opens, with one picture, with two, and with a long review
+for (const [to, text, count, says] of [['https://pan.pan/send/pages', words, 1, /^Your picture is not sentSend takes only the text\. .* press the picture /], ['https://github.com/someone/pages/issues/new', words, 2, /^Your pictures are not sent.* press each picture /],
+  ['https://github.com/someone/pages/issues/new', 'long '.repeat(2000), 1, /^A long review.*has been copied.*Your picture is not in it\. /]]) {
+  const context = await browser.newContext({ ...devices['iPhone 13'], permissions: ['clipboard-read', 'clipboard-write'] });
+  await context.addInitScript(() => localStorage.setItem('bubble-star-explained', '1'));
+  await context.route('**/*', route => {
+    const url = new URL(route.request().url());
+    if (url.host !== 'a.page') return route.fulfill({ contentType: 'text/html', body: '<p>there</p>' });
+    if (url.pathname.endsWith('.js')) return route.fulfill({ contentType: 'text/javascript', body: readFileSync(here + '/../bubble-star.js', 'utf8') });
+    route.fulfill({ contentType: 'text/html', body: readFileSync(here + '/plain.html', 'utf8').replace(/<script src="[^"]*"/, m => m + ` data-send="${to}"`) });
+  });
+  const page = await context.newPage(); await page.goto('https://a.page/'); await page.tap('.bs-bubble');
+  await page.tap(does('add')); await page.keyboard.insertText(text);
+  for (let i = 1; i <= count; i++) {
+    await page.evaluate(async () => {
+      const c = document.createElement('canvas'); c.width = 60; c.height = 40; c.getContext('2d').fillRect(0, 0, 60, 40);
+      const data = new DataTransfer(); data.items.add(new File([await new Promise(ok => c.toBlob(ok, 'image/png'))], 'x.png', { type: 'image/png' }));
+      document.querySelector('.bs-note').dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+    });
+    await page.waitForFunction(i => document.querySelectorAll('img[alt^="screenshot "]').length === i, i);
+  }
+  await page.tap('.bs-head [data-do="done"]'); await page.tap(does('send')); await page.waitForSelector('.bs-long'); await page.waitForTimeout(250);
+  if (shots) await page.screenshot({ path: path.join(shots, `send-pictures-${count}-${text.length > 999 ? 'long' : 'short'}.png`) });
+  assert.match((await page.innerText('.bs-long form')).replace(/\n+/g, '').trim(), says); assert.equal(context.pages().length, 1, 'nothing opens by itself');
+  const [tab] = await Promise.all([context.waitForEvent('page'), page.tap('.bs-long .bs-go')]); await tab.waitForLoadState();
+  assert.ok(decodeURIComponent(tab.url()).includes('Screenshots:') || text.length > 999); await page.bringToFront();
+  assert.equal(await page.textContent('.bs-count'), '1', 'the comment and its picture are still here');
+  await context.close();
+}
+
 // a second Send has only what is new, a third one everything; a talk goes on as a new one; another page says what waits here
 {
   const context = await browser.newContext({ ...devices['iPhone 13'], permissions: ['clipboard-read', 'clipboard-write'] }), errors = [];
