@@ -1,4 +1,4 @@
-## devlog: 31 Dec 2026 | narry uses it | The pages where Bubble Star began now load it from this repository, and the open bubble takes the colours of the site.
+## devlog: 31 Dec 2026 | narry uses it | The pages where Bubble Star began now load it from this repository, and the open bubble takes the colors of the site.
 import nimib
 import ../blocks
 
@@ -16,13 +16,13 @@ narry's pages are built with [nimib](https://github.com/pietroppeter/nimib), and
 
 A change to Bubble Star does not reach narry by itself. Somebody moves the commit in the list, and narry's own check runs: it opens five pages at the size of a phone, writes a comment, exports it and closes the review.
 
-## The colours of the open bubble
+## The colors of the open bubble
 
-In narry's header the bubble stands between other icons. Pietro noticed that it looked blacker than they do, and that a black square appeared behind it while a review was open. He asked for something that uses the colours of the site, and that every site can set.
+In narry's header the bubble stands between other icons. Pietro noticed that it looked blacker than they do, and that a black square appeared behind it while a review was open. He asked for something that uses the colors of the site, and that every site can set.
 
-The bubble now has the colour of the button it is in, so it is as grey as its neighbours. We think the black came from the phone: a browser on a phone can keep the style for "the mouse is over it" on the last thing that was pressed. narry now uses that style only on devices with a mouse. We have not seen the black ourselves, so only a try on his phone can tell.
+The bubble now has the color of the button it is in, so it is as gray as its neighbors. We think the black came from the phone: a browser on a phone can keep the style for "the mouse is over it" on the last thing that was pressed. narry now uses that style only on devices with a mouse. We have not seen the black ourselves, so only a try on his phone can tell.
 
-While a review is open, the bubble is filled. We drew four ways to do it in narry's purple and blue, and he chose the first: the whole bubble is purple, and the star in it has the colour of the page behind. Three variables set the colours:
+While a review is open, the bubble is filled. We drew four ways to do it in narry's purple and blue, and he chose the first: the whole bubble is purple, and the star in it has the color of the page behind. Three variables set the colors:
 
 ```css
 :root {
@@ -32,7 +32,7 @@ While a review is open, the bubble is filled. We drew four ways to do it in narr
 }
 ```
 
-A site that sets none of them gets the colour it already gave to the numbered squares: when a reader talks about a page and taps something, a square stays there. On this site the open bubble is yellow with a dark outline.
+A site that sets none of them gets the color it already gave to the numbered squares: when a reader talks about a page and taps something, a square stays there. On this site the open bubble is yellow with a dark outline.
 
 ## The comments already written
 
@@ -40,7 +40,7 @@ The browser keeps comments under a name, and Bubble Star uses other names than n
 
 ## What was checked
 
-The tests open the pages in Chromium at the size of a phone, in light and in dark. They compare the colours of the bubble with those of the icon beside it, before and after a press, and check that an old comment is copied, and that it does not come back after the reader deletes it.
+The tests open the pages in Chromium at the size of a phone, in light and in dark. They compare the colors of the bubble with those of the icon beside it, before and after a press, and check that an old comment is copied, and that it does not come back after the reader deletes it.
 
 Nobody has tried it on an iPhone yet, nor with a real voice.
 

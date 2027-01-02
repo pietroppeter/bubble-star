@@ -75,7 +75,7 @@ Object.keys(TRIES).forEach(function (t, i) {
   a.textContent = 'Try ' + (i + 1) + ': ' + TRIES[t] + (t === now ? ' (this one)' : ''); document.getElementById('tries').appendChild(a);
 });
 if (now === 'none') {
-  // Bubble Star always names a language. Here the recogniser does not take it, and the page names none either.
+  // Bubble Star always names a language. Here the recognizer does not take it, and the page names none either.
   document.documentElement.removeAttribute('lang');
   var Real = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (Real) window.SpeechRecognition = window.webkitSpeechRecognition = function () {

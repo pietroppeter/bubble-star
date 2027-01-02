@@ -13,7 +13,7 @@ Notes for coding agents, and people, that change this repository. Bubble Star is
 - What Safari on an iPhone does differently:
   - A tap on plain text gives no `click`, so taps are read from `pointerdown` and `pointerup`.
   - The keyboard pushes fixed elements out of sight. Places are taken from `visualViewport`.
-  - The microphone may say that it listens and give no words and no error ([WebKit bug 321436](https://bugs.webkit.org/show_bug.cgi?id=321436)). It happens at every start after a stop, also after a reload (Pietro's iPhone, Safari and Arc, 1 January 2027). So on an iPhone or iPad `talk.js` never closes the microphone between two talks (`HOLD`), and nothing may call `stop()` or `abort()` on a recogniser that has started, except to turn the microphone off.
+  - The microphone may say that it listens and give no words and no error ([WebKit bug 321436](https://bugs.webkit.org/show_bug.cgi?id=321436)). It happens at every start after a stop, also after a reload (Pietro's iPhone, Safari and Arc, 1 January 2027). So on an iPhone or iPad `talk.js` never closes the microphone between two talks (`HOLD`), and nothing may call `stop()` or `abort()` on a recognizer that has started, except to turn the microphone off.
 
 ## Tests
 
@@ -21,13 +21,14 @@ Notes for coding agents, and people, that change this repository. Bubble Star is
 - The tests cannot hear a voice or show an iPhone's keyboard. Say so when a change touches them, and ask Pietro to try it.
 - `docs/mic-test.html` is a page to open on an iPhone, not a part of the library: it tries five ways of hearing a reader again after *Stop*, and gives the result as text.
 - `docs/talk-test.html` is another one: Bubble Star with no choice of language, and what to say, press and see, to find out whether the browser needs to be told the language.
-- Look at the pictures too: `node tests/bubble.mjs FOLDER` writes them. A wrong colour passes every test.
+- Look at the pictures too: `node tests/bubble.mjs FOLDER` writes them. A wrong color passes every test.
 
 ## The site
 
 - Pages are [nimib](https://github.com/pietroppeter/nimib) notebooks in `docs/`. `sh tools/setup.sh` gets what they need, and `nim r docs/all.nim` builds them. The HTML is not committed: CI builds it and publishes it.
-- A page is Markdown in `nbText` and the blocks of `docs/blocks.nim`. Colours and styles are only in `docs/theme.nim`. `tools/drift.nim` (in CI) finds the others, and `tools/links.nim` finds links that lead nowhere.
+- A page is Markdown in `nbText` and the blocks of `docs/blocks.nim`. Colors and styles are only in `docs/theme.nim`. `tools/drift.nim` (in CI) finds the others, and `tools/links.nim` finds links that lead nowhere.
 - *Use it* and *How a review works* are kept up to date: a change to what a page's author or a reader can do changes them in the same pull request. *How a review works* opens from the **?** on other people's sites, so it speaks of no site in particular.
+- American spelling, as in narry: *color*, *neighbor*, *recognize*.
 - Write plainly: name things, say the result and then the reason, and use no slogans. Pietro reads on a phone.
 
 ## Steps
