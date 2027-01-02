@@ -51,7 +51,6 @@ function readIssue(issue, repo) {   // the text of an export, back to its commen
     var around = /^Around it: “…([\s\S]*?)⟦([\s\S]*?)⟧([\s\S]*?)…”$/m.exec(text);
     if (around) text = text.slice(around.index + around[0].length);
     text = text.replace(/^\s*From page revision .*\n/, '').replace(/^\s*\(Not found on the page any more\.\)\n/, '').trim();
-    text = text.replace(/\n*^!\[[^\]\n]*\]\(\S+\)$/gm, '').trim();   // the pictures are in the issue, and their names in the line before them
     if (!text) return;
     out.push({
       id: 'i' + issue.number + '-' + i, issue: true, page: setting('page'), source: setting('source'),

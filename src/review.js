@@ -807,9 +807,7 @@ function review(root, host) {
     if (!/^https?:$/.test(location.protocol)) return '“' + title + '”';
     return '[“' + title.replace(/[\\[\]]/g, '\\$&') + '”](' + (location.origin + location.pathname).replace(/\(/g, '%28').replace(/\)/g, '%29') + ')';
   }
-  var inText = [];   // the pictures of the last text made: [{ name, data }], as the text calls them
   function exportText(list, spoken, before) {
-    inText = [];
     // a chat shows a pasted text as Markdown: a yaml fence is a tidy box under the title.
     var out = ['# Review of ' + linked(page.title) + (page.version ? ', page revision ' + page.version : ''), '',
       '```yaml',
@@ -833,7 +831,7 @@ function review(root, host) {
         if (n.found === false) out.push('(Not found on the page any more.)', '');
       }
       if (n.text) out.push(n.text, '');
-      if (n.images) out.push('Screenshots: ' + n.images.map(function (src, k) { inText.push({ name: shotName(i, k), data: src }); return shotName(i, k); }).join(', '), '');
+      if (n.images) out.push('Screenshots: ' + n.images.map(function (src, k) { return shotName(i, k); }).join(', '), '');
     });
     return out.concat(talkText(spoken)).join('\n');
   }
@@ -895,8 +893,8 @@ function review(root, host) {
   function toPanPan(address) { return /\/send\/[a-z0-9-]+\/?$/.test(address); }   // pan-pan's page for reviews: …/send/SITE/
   function toGitHub(address) { return /\/issues\/new\/?(\?|$)/.test(address); }
   function sendAll() {
-    var only = unsent() > 0, text = wholeReview(only), to = page.send, pictures = 0, title = 'Review of “' + page.title + '”', shots = inText;
-    pictures = shots.length;
+    var only = unsent() > 0, text = wholeReview(only), to = page.send, pictures = 0, title = 'Review of “' + page.title + '”';
+    items().forEach(function (x) { if (!only || !wasSent(sentMarks, x)) pictures += (x.images || []).length; });
     if (toGitHub(to)) {
       var start = to + (to.indexOf('?') < 0 ? '?' : '&') + 'title=' + brief(title) + '&body=', whole = start + brief(text);
       if (encodeURIComponent(whole).length > ON_GITHUB) {
@@ -905,7 +903,6 @@ function review(root, host) {
       }
       to = whole;
     } else to += '#title=' + encodeURIComponent(title) + '&review=' + encodeURIComponent(text);
-    if (pictures && toPanPan(page.send)) { withPictures(to + '&pictures=' + pictures, shots); return; }
     if (pictures) { first(to, false, pictures); return; }
     var a = document.createElement('a');
     a.href = to; a.target = '_blank'; a.rel = 'noopener';
@@ -920,25 +917,6 @@ function review(root, host) {
     forgetIssues(page);   // it may be an issue soon: coming back to this tab asks again
     show(); showTalk();
   }
-  // pan-pan takes the pictures too. No address can hold them, so its page, once it is open, says that it is ready, and gets them in a message that
-  // only its own address can read. When it has not asked for them by the time the reader comes back (an older pan-pan), the window says what to do.
-  function withPictures(to, shots) {
-    var tab = window.open(to, '_blank'), origin = new URL(to, location.href).origin, given = false;
-    if (!tab) { first(to.replace(/&pictures=\d+$/, ''), false, shots.length); return; }   // the browser opens no tab by itself: the window has a link
-    function hear(e) {
-      if (e.source !== tab || e.origin !== origin || !e.data || e.data.panpan !== 'ready for pictures') return;
-      given = true;
-      tab.postMessage({ pictures: shots }, origin);
-    }
-    function back() {
-      if (document.visibilityState !== 'visible') return;
-      document.removeEventListener('visibilitychange', back);
-      setTimeout(function () { if (!given) first('', false, shots.length); }, 1500);   // a phone may have held the message until now
-    }
-    window.addEventListener('message', hear);
-    document.addEventListener('visibilitychange', back);
-    sent();
-  }
   // What the reader has to paste is said in a window before anything opens: a review that is too long, which is copied by now, and the
   // pictures, which no address can hold. Pietro sent one, and his issue had only its name (2 January 2027).
   function first(to, tooLong, pictures) {
@@ -947,9 +925,7 @@ function review(root, host) {
     long.querySelector('.bs-too-long').hidden = !tooLong;
     long.querySelector('.bs-pictures').hidden = !pictures;
     long.querySelector('.bs-pictures').textContent = (tooLong ? (one ? 'Your picture is' : 'Your ' + pictures + ' pictures are') + ' not in it. ' : 'Send takes only the text. ') +
-      'Once the review is sent, come back here, press ' + (one ? 'the picture' : 'each picture') + ' in your comment, then Copy image, and paste it ' + (toGitHub(page.send) || toPanPan(page.send) ? 'into the issue.' : 'there.');
-    long.querySelector('a').hidden = !to;   // it was sent already, without them
-    long.querySelector('.bs-actions button').textContent = to ? 'Not now' : 'Close';
+      'Once the review is sent, come back here, press ' + (one ? 'the picture' : 'each picture') + ' in your comment, then Copy image, and paste it ' + (toGitHub(to) || toPanPan(page.send) ? 'into the issue.' : 'there.');
     long.querySelector('a').textContent = tooLong ? 'Open the issue' : 'Send the text';
     long.querySelector('a').href = to;
     long.showModal();

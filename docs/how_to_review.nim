@@ -45,7 +45,7 @@ On some pages, words have a dashed line under them, and the bar says *3 comments
 2. Paste the text where the author reads it: an issue, an email, a chat. You can edit it there first.
 3. If you added screenshots, attach them too: the text only has their names. A press on a screenshot in your comment opens it, with a button to copy it.
 
-Some pages also have a button **Send**. It opens a new tab with your comments already in it, such as a new issue on GitHub. Read them once more there, and send them. If they are too long for that, they are copied, and a small window asks you to paste them. Some pages can send your screenshots too, and show them to you before you send. Otherwise a window says that they are not sent, and you paste them into the issue afterwards. An issue on GitHub is usually public, and has your account's name on it.
+Some pages also have a button **Send**. It opens a new tab with your comments already in it, such as a new issue on GitHub. Read them once more there, and send them. If they are too long for that, they are copied, and a small window asks you to paste them. Screenshots are not sent: a window says so, and you paste them into the issue afterwards. An issue on GitHub is usually public, and has your account's name on it.
 
 If you comment on the page again after *Send*, the next *Send* has only what is new or changed. When nothing is new, the button says **Send again** and sends everything once more: nobody tells the page whether you submitted the first one. *Export* always copies everything.
 
