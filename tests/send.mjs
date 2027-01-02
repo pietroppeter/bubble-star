@@ -53,7 +53,7 @@ await review('', 'Hello.');
 const words = 'Which link? 100% & "more" #2 è così. A last word.';
 const issue = await review('https://github.com/someone/pages/issues/new', words, 'github');
 assert.equal(issue.url.pathname, '/someone/pages/issues/new'); assert.equal(issue.url.searchParams.get('title'), 'Review of “A plain page”');
-assert.match(issue.url.searchParams.get('body'), /^# Review of “A plain page”\n/); assert.ok(issue.url.searchParams.get('body').includes(words)); assert.equal(issue.copied, '');
+assert.match(issue.url.searchParams.get('body'), /^# Review of \[“A plain page”\]\(https:\/\/a\.page\/\)\n/); assert.ok(issue.url.searchParams.get('body').includes(words)); assert.equal(issue.copied, '');
 const label = await review('https://github.com/someone/pages/issues/new?labels=review', words, 'label');
 assert.equal(label.url.searchParams.get('labels'), 'review'); assert.ok(label.url.searchParams.get('body').includes(words));
 // the longest that still travels in the link: with the address encoded once more, as GitHub does for a reader who has to sign in, it is under the limit

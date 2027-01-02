@@ -22,7 +22,7 @@
     {
       "id": "open-comments",
       "title": "Show the open comments of a page",
-      "status": "started",
+      "status": "done", "post": "there-and-back",
       "owner": "Launch Bubble Star and pan-pan",
       "what": "A review that became an issue on GitHub says which page it is about and quotes the words of each comment. With the review open, Bubble Star reads the open issues of the site's repository, marks the same words on the page, and shows what others said, with a link to the issue. Answers stay on GitHub. Only issues that the author let in are shown: anybody can open one. Pietro's idea, 2 January 2027.",
       "done_when": "A reader of narry's site sees the open comments of the page they read."

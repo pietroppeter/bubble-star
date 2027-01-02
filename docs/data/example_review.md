@@ -1,4 +1,4 @@
-# Review of “A page with a header”, page revision 7
+# Review of [“A page with a header”](https://example.org/a-page/), page revision 7
 
 ```yaml
 format: bubble-star/1
