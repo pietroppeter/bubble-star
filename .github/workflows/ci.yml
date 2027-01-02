@@ -37,7 +37,7 @@ jobs:
         run: nim r -d:nimibQuiet docs/all.nim && nim r -d:nimibQuiet tests/nimib_page.nim
       - name: Tests
         run: npm test
-      - name: Links, and no colours or HTML in the pages
+      - name: Links, and no colors or HTML in the pages
         run: |
           nim r -d:ssl tools/links.nim
           nim r tools/drift.nim --fail --allow:docs/theme.nim --allow:docs/blocks.nim docs/

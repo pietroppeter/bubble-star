@@ -7,7 +7,7 @@ date: 1 January 2027
 
 A button in the bar, EN or IT, changed the language while *Talk* listened. On an iPhone the microphone is never closed (decision 0008), so the language could not change there, and *Talk* asked for it before each first talk. Pietro found that this added a lot of overhead, and asked whether the choice was needed, since the microphone might understand any language.
 
-`docs/talk-test.html` asked his iPhone. The page named no language, and the browser was set to Italian. An English sentence came out right. The Italian one, *Le mattonelle verdi sono troppo piccole sul mio telefono*, became *Liton Levidi Tropico from Teléfono*. So the browser listened for one language and did not recognise the other. This was one try, on one phone.
+`docs/talk-test.html` asked his iPhone. The page named no language, and the browser was set to Italian. An English sentence came out right. The Italian one, *Le mattonelle verdi sono troppo piccole sul mio telefono*, became *Liton Levidi Tropico from Teléfono*. So the browser listened for one language and did not recognize the other. This was one try, on one phone.
 
 ## Decision
 

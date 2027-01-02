@@ -1,6 +1,6 @@
-## The look of the pages, called Stella: the only place with colours and CSS rules. A pale violet paper, a dark ink, violet for links
+## The look of the pages, called Stella: the only place with colors and CSS rules. A pale violet paper, a dark ink, violet for links
 ## and headings, and the yellow of a star for what is marked. Light or dark follows the reader's system.
-## Bubble Star itself reads the same colours, through its own variables.
+## Bubble Star itself reads the same colors, through its own variables.
 const look = """
 @font-face { font-family: Bricolage; src: url(fonts/bricolage-grotesque-latin-wght-normal.woff2); font-weight: 200 800; font-display: swap; }
 @font-face { font-family: Atkinson; src: url(fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2); font-weight: 200 800; font-display: swap; }

@@ -20,7 +20,7 @@ The review mode was already plain JavaScript without dependencies. Four things t
 
 **The settings.** A Nim program wrote them into each page: the page's name, its source file, its revision. Now they are attributes of the script tag, and all are optional. A page without a revision simply has none, and its export leaves the line out.
 
-**The styles.** The bar used the colours of narry's site, and any style of the page could change the bar. We wrote a test page whose styles make every button red and 40 pixels tall and put a green dotted border around everything. Bubble Star now draws everything inside one element, and a rule sets that element's contents back to the browser's own styles:
+**The styles.** The bar used the colors of narry's site, and any style of the page could change the bar. We wrote a test page whose styles make every button red and 40 pixels tall and put a green dotted border around everything. Bubble Star now draws everything inside one element, and a rule sets that element's contents back to the browser's own styles:
 
 ```css
 #bubble-star :not(svg, svg *) { all: revert; box-sizing: border-box; }
