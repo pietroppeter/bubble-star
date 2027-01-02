@@ -29,7 +29,7 @@ async function visit(settings, answer, colorScheme) {
   await context.addInitScript(() => localStorage.setItem('bubble-star-explained', '1'));
   await context.route('**/*', route => {
     const url = new URL(route.request().url());
-    if (url.host !== 'a.page') { asked.push(url.href); return route.fulfill({ status: answer ? 200 : 403, json: answer || {}, headers: { 'access-control-allow-origin': '*' } }); }
+    if (url.host !== 'a.page') { if (url.host === 'pan.page') return route.fulfill({ contentType: 'text/html', body: '' }); asked.push(url.href); return route.fulfill({ status: answer ? 200 : 403, json: answer || {}, headers: { 'access-control-allow-origin': '*' } }); }
     if (url.pathname.endsWith('.js')) return route.fulfill({ contentType: 'text/javascript', body: readFileSync(here + '/../bubble-star.js', 'utf8') });
     route.fulfill({ contentType: 'text/html', body: readFileSync(here + '/plain.html', 'utf8').replace(/<script src="[^"]*"/, m => m + settings) });
   });
@@ -37,7 +37,7 @@ async function visit(settings, answer, colorScheme) {
   await page.goto('https://a.page/');
   return { page, asked, context };
 }
-const settings = ' data-source="docs/x.nim" data-issues="someone/pages"';
+const settings = ' data-source="docs/x.nim" data-issues="someone/pages" data-send="https://pan.page/send/x/"';
 const { page, asked, context } = await visit(settings, all);
 assert.deepEqual(asked, [], 'nothing is asked while the page is only read');
 await page.tap('.bs-bubble'); await page.waitForSelector(does('theirs'));
@@ -68,7 +68,15 @@ await page.tap('mark[data-id="i1-0"]'); assert.equal((await box()).link, 'Issue 
 assert.equal(await page.textContent('.bs-count'), '1'); await page.tap('.bs-count'); assert.equal((await box()).text, 'Mine.'); await page.tap('.bs-head [data-do="done"]');
 if (shots) await page.screenshot({ path: path.join(shots, 'issues-both.png') });
 assert.ok(!JSON.stringify(await page.evaluate(() => ({ ...localStorage }))).includes('Which one'), 'nothing of theirs is kept among the reader\'s');
-await page.reload(); await page.waitForSelector(does('theirs')); assert.equal(asked.length, 1, 'the next page within five minutes asks nothing');
+await page.reload(); await page.waitForSelector(does('theirs')); assert.equal(asked.length, 1, 'the next page within a minute asks nothing');
+// a review that was sent a moment ago: it is there when the reader comes back from the tab of Send, and after a minute without Send
+const back = () => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))), says = text => page.waitForFunction(t => document.querySelector('.bs-issues').textContent === t, text, { timeout: 3000 });
+await back(); await page.waitForTimeout(100); assert.equal(asked.length, 1, 'coming back within a minute asks nothing');
+all.push(issue(10, review('docs/x.nim', 'On the whole page\n\nSent just now.')));
+const there = context.waitForEvent('page'); await page.tap(does('send')); await (await there).close(); await back(); await says('7 comments in open issues');
+all.push(issue(11, review('docs/x.nim', 'On the whole page\n\nSent from another computer.')));
+await page.evaluate(() => { const k = 'bubble-star-issues:someone/pages', v = JSON.parse(sessionStorage.getItem(k)); v.at -= 61000; sessionStorage.setItem(k, JSON.stringify(v)); });
+await page.reload(); await says('8 comments in open issues');
 await page.tap(does('mode')); assert.equal(await page.locator('mark').count(), 0, 'a closed review leaves no marks');
 await context.close();
 

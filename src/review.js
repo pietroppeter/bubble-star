@@ -401,6 +401,8 @@ function review(root, host) {
       show();
     });
   }
+  // the reader comes back from another tab, where a review may have become an issue
+  document.addEventListener('visibilitychange', function () { if (on && document.visibilityState === 'visible') askIssues(); });
   function show() {
     var c = bar.querySelector('.bs-count'), spoken = items().filter(isTalk).length;
     var nothing = notes.every(empty) && !talks.length && !older.length;
@@ -910,6 +912,7 @@ function review(root, host) {
     try { localStorage.setItem(SENT + page.page, JSON.stringify(sentMarks)); } catch (e) {}
     if (going) { talker.forget(); going = ''; }   // the next talk is a new one, or the words just sent would go twice
     copiedAll = true;   // Clear appears
+    forgetIssues(page);   // it may be an issue soon: coming back to this tab asks again
     show(); showTalk();
   }
   function tooLong(text, to) {   // the review is copied, and a window says to paste it, before anything opens
