@@ -106,6 +106,17 @@ assert.deepEqual(server.asked.filter(a => !a.includes('favicon')).map(a => a.spl
   await page.goto('https://a.page/first/'); assert.equal(await page.isVisible(others), false); await page.tap(does('clear').replace('clear', 'export')); await page.waitForTimeout(50);
   assert.equal(await page.textContent(others), 'Also waiting: 1 on second', 'the third was copied');
   await page.tap(others + ' a'); await page.waitForURL('**/second/?review'); assert.ok(await page.isVisible('.bs-bar'));
+  // what an older revision left is counted on its page, and can be read and deleted there; the line names each page
+  await page.evaluate(() => { localStorage.setItem('bubble-star:/fourth/@v3', JSON.stringify([{ id: 'c1', quote: 'A second paragraph', prefix: '', suffix: '', section: { title: '', id: '' }, text: 'An old one.', at: '2030-01-01T10:00:00.000Z' }]));
+    localStorage.setItem('bubble-star-talks:/fourth/@v2', JSON.stringify([{ at: '2030-01-01T09:00:00.000Z', lasted: '0:09', taps: 0, text: 'An old talk.' }])); });
+  await page.goto('https://a.page/fourth/?review'); assert.equal(await page.textContent(does('next')), '2'); assert.equal(await page.locator('mark.bs-mark').count(), 1); await page.tap('mark.bs-mark');
+  assert.equal(await page.textContent('.bs-note'), 'An old one.'); assert.equal(await page.textContent('.bs-whole'), 'revision 3'); assert.equal(await page.evaluate(() => document.querySelector('.bs-note').isContentEditable), false); await page.waitForTimeout(400); await picture('older');
+  await page.tap('.bs-head [data-do="next"]'); assert.equal(await page.textContent('.bs-note'), 'An old talk.'); await page.tap('.bs-head [data-do="done"]');
+  await page.goto('https://a.page/fifth/?review'); assert.equal(await page.textContent(others), 'Also waiting: 2 on fourth, 1 on second'); await picture('others-named');
+  await page.tap(others + ' a >> nth=0'); await page.waitForURL('**/fourth/?review'); await page.tap(does('next')); for (const i of [1, 2]) await page.tap('.bs-head [data-do="delete"]');
+  assert.equal(await page.textContent(does('next')), '1'); assert.equal(await page.evaluate(() => localStorage.getItem('bubble-star:/fourth/@v3')), null); assert.ok(await page.evaluate(() => localStorage.getItem('bubble-star-talks:/fourth/@v2')));
+  await page.tap(does('export')); await page.waitForTimeout(50); assert.match(await page.evaluate(() => navigator.clipboard.readText()), /From page revision 2[\s\S]*An old talk/); assert.ok(await page.evaluate(() => localStorage.getItem('bubble-star-talks:/fourth/@v2')), 'kept after Export');
+  await page.goto('https://a.page/second/?review');
   // Delete asks, except for a comment with nothing in it
   await page.tap(does('next')); await page.tap('.bs-head [data-do="delete"]'); assert.equal(await page.textContent('.bs-danger'), 'Delete?'); await page.waitForTimeout(500); await picture('delete');
   await page.locator('.bs-note').focus(); await page.keyboard.insertText('No, keep it. '); assert.equal(await page.textContent('.bs-danger'), 'Delete');
