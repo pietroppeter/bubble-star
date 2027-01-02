@@ -68,14 +68,17 @@ const parts = new URLSearchParams(server.url.hash.slice(1));
 assert.equal(parts.get('title'), 'Review of “A plain page”'); assert.ok(parts.get('review').includes(words + 'long long'));
 assert.deepEqual(server.asked.filter(a => !a.includes('favicon')).map(a => a.split('#')[0]), ['https://pan.pan/send/pages'], 'the server is not told what the review says');
 
-// a picture cannot travel in an address: a window says so before anything opens, with one picture, with two, and with a long review
-for (const [to, text, count, says] of [['https://pan.pan/send/pages', words, 1, /^Your picture is not sentSend takes only the text\. .* press the picture /], ['https://github.com/someone/pages/issues/new', words, 2, /^Your pictures are not sent.* press each picture /],
-  ['https://github.com/someone/pages/issues/new', 'long '.repeat(2000), 1, /^A long review.*has been copied.*Your picture is not in it\. /]]) {
+// Pictures. pan-pan's page asks for them, and gets them in a message. A window says what to do for GitHub's form, which takes none, before
+// anything opens, and for a pan-pan that does not ask, when the reader comes back.
+const git = 'https://github.com/someone/pages/issues/new', pan = 'https://pan.pan/send/pages/';
+const asks = `<script>addEventListener('message', e => { if (e.origin === 'https://a.page') window.got = e.data.pictures; }); opener.postMessage({ panpan: 'ready for pictures' }, '*')</script>`;
+for (const [to, there, text, count, says] of [[git, '', words, 1, /^Your picture is not sentSend takes only the text\. .* press the picture .*into the issue\.Not nowSend the text$/], [git, '', words, 2, /^Your pictures are not sent.* press each picture /],
+  [git, '', 'long '.repeat(2000), 1, /^A long review.*has been copied.*Your picture is not in it\. /], [pan, asks, words, 2, null], [pan, '', words, 1, /^Your picture is not sent.*into the issue\.Close$/]]) {
   const context = await browser.newContext({ ...devices['iPhone 13'], permissions: ['clipboard-read', 'clipboard-write'] });
   await context.addInitScript(() => localStorage.setItem('bubble-star-explained', '1'));
   await context.route('**/*', route => {
     const url = new URL(route.request().url());
-    if (url.host !== 'a.page') return route.fulfill({ contentType: 'text/html', body: '<p>there</p>' });
+    if (url.host !== 'a.page') return route.fulfill({ contentType: 'text/html', body: '<p>there</p>' + there });
     if (url.pathname.endsWith('.js')) return route.fulfill({ contentType: 'text/javascript', body: readFileSync(here + '/../bubble-star.js', 'utf8') });
     route.fulfill({ contentType: 'text/html', body: readFileSync(here + '/plain.html', 'utf8').replace(/<script src="[^"]*"/, m => m + ` data-send="${to}"`) });
   });
@@ -89,12 +92,27 @@ for (const [to, text, count, says] of [['https://pan.pan/send/pages', words, 1, 
     });
     await page.waitForFunction(i => document.querySelectorAll('img[alt^="screenshot "]').length === i, i);
   }
-  await page.tap('.bs-head [data-do="done"]'); await page.tap(does('send')); await page.waitForSelector('.bs-long'); await page.waitForTimeout(250);
-  if (shots) await page.screenshot({ path: path.join(shots, `send-pictures-${count}-${text.length > 999 ? 'long' : 'short'}.png`) });
-  assert.match((await page.innerText('.bs-long form')).replace(/\n+/g, '').trim(), says); assert.equal(context.pages().length, 1, 'nothing opens by itself');
-  const [tab] = await Promise.all([context.waitForEvent('page'), page.tap('.bs-long .bs-go')]); await tab.waitForLoadState();
-  assert.ok(decodeURIComponent(tab.url()).includes('Screenshots:') || text.length > 999); await page.bringToFront();
-  assert.equal(await page.textContent('.bs-count'), '1', 'the comment and its picture are still here');
+  await page.tap('.bs-head [data-do="done"]');
+  const windowSays = async () => { await page.waitForSelector('.bs-long'); await page.waitForTimeout(250);
+    if (shots) await page.screenshot({ path: path.join(shots, `send-pictures-${new URL(to).host}-${count}-${text.length > 999 ? 'long' : 'short'}.png`) });
+    assert.match((await page.innerText('.bs-long form')).replace(/\n+/g, '').trim(), says); };
+  let tab;
+  if (to === git) {
+    await page.tap(does('send')); await windowSays(); assert.equal(context.pages().length, 1, 'nothing opens by itself');
+    [tab] = await Promise.all([context.waitForEvent('page'), page.tap('.bs-long .bs-go')]); await tab.waitForLoadState();
+    assert.ok(decodeURIComponent(tab.url()).includes('Screenshots:') || text.length > 999);
+  } else {
+    [tab] = await Promise.all([context.waitForEvent('page'), page.tap(does('send'))]); await tab.waitForLoadState();
+    assert.equal(new URLSearchParams(new URL(tab.url()).hash.slice(1)).get('pictures'), String(count));
+    if (there) {
+      const got = await tab.waitForFunction(() => window.got).then(h => h.jsonValue());
+      assert.deepEqual(got.map(p => p.name), ['review-1-1.jpg', 'review-1-2.jpg']); assert.ok(got.every(p => p.data.startsWith('data:image/jpeg;base64,')));
+      assert.ok(new URLSearchParams(new URL(tab.url()).hash.slice(1)).get('review').includes('Screenshots: review-1-1.jpg, review-1-2.jpg'), 'the text calls them the same');
+    }
+    await page.bringToFront(); await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    if (there) { await page.waitForTimeout(1700); assert.equal(await page.isVisible('.bs-long'), false, 'they were handed over: no window'); } else await windowSays();
+  }
+  await page.bringToFront(); assert.equal(await page.textContent('.bs-count'), '1', 'the comment and its pictures are still here');
   await context.close();
 }
 

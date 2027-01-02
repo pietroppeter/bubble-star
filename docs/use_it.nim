@@ -74,7 +74,7 @@ Without this setting, a reader copies the review with *Export* and pastes it whe
 ```
 
 - **A new issue on GitHub**, as above. The reader signs in to GitHub, sees the title and the text filled in, and submits the issue under their own name. You need no server. GitHub accepts a limited length: a review of about 4,500 characters still fits in the link. A longer one is copied, and a window tells the reader to paste it in the issue.
-- **A server of yours.** For any other address, the title and the text come after the `#`, as `#title=…&review=…`. A browser does not send that part to the server: a script of the page there reads it, shows it to the reader, and sends it when the reader says so. [pan-pan](https://github.com/pietroppeter/panpan) is such a server: it opens the issue for a reader who signs in with GitHub, so a long review needs no pasting, and its page also offers GitHub's own form.
+- **A server of yours.** For any other address, the title and the text come after the `#`, as `#title=…&review=…`. A browser does not send that part to the server: a script of the page there reads it, shows it to the reader, and sends it when the reader says so. [pan-pan](https://github.com/pietroppeter/panpan) is such a server: it opens the issue for a reader who signs in with GitHub, so a long review needs no pasting, and it puts the reader's screenshots in the issue (it asks the page for them in a message; they are not in the address), and its page also offers GitHub's own form.
 
 Bubble Star is not told whether the reader sent the review in the end. So the comments stay on the page, and *Clear* appears in the bar.
 
