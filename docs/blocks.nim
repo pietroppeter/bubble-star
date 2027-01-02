@@ -104,7 +104,7 @@ template nbFold*(tlabel, ttext: string) =
   nb.add newNbFold(label = tlabel, text = ttext)
 
 func state*(s: string): string =
-  ## `done`, `started` or `planned`, in its colour, inside Markdown.
+  ## `done`, `started` or `planned`, in its color, inside Markdown.
   doAssert s in ["done", "started", "planned", "accepted", "proposed"], s
   let class = case s
     of "accepted": "done"

@@ -37,11 +37,11 @@ const bubble = '[data-bubble-star]';   // in the header, which is always in sigh
 const icon = () => page.evaluate(() => [...document.querySelectorAll('[data-bubble-star] .bs-icon > *')].map(e => getComputedStyle(e)).map(s => [s.fill, s.stroke]));
 const tapped = () => page.evaluate(() => [...document.querySelectorAll('[data-bubble-star], #bubble-star button')].map(e => getComputedStyle(e).webkitTapHighlightColor));
 assert.ok((await tapped()).every(c => c === 'rgba(0, 0, 0, 0)'), 'no square flashes on a tap');
-assert.deepEqual(await icon(), [['none', 'rgb(234, 242, 248)'], ['none', 'rgb(234, 242, 248)']], 'closed, it has the colour of the text beside it');
+assert.deepEqual(await icon(), [['none', 'rgb(234, 242, 248)'], ['none', 'rgb(234, 242, 248)']], 'closed, it has the color of the text beside it');
 await page.tap(bubble);
-assert.deepEqual(await icon(), [['rgb(255, 159, 128)', 'rgb(255, 159, 128)'], ['none', 'rgb(20, 32, 43)']], 'open, it is filled with the colour of the taps');
+assert.deepEqual(await icon(), [['rgb(255, 159, 128)', 'rgb(255, 159, 128)'], ['none', 'rgb(20, 32, 43)']], 'open, it is filled with the color of the taps');
 await page.addStyleTag({ content: ':root { --bubble-star-open: rgb(1, 2, 3); --bubble-star-open-star: rgb(4, 5, 6); --bubble-star-open-line: rgb(7, 8, 9); }' });
-assert.deepEqual(await icon(), [['rgb(1, 2, 3)', 'rgb(7, 8, 9)'], ['none', 'rgb(4, 5, 6)']], 'or with the colours a site chooses');
+assert.deepEqual(await icon(), [['rgb(1, 2, 3)', 'rgb(7, 8, 9)'], ['none', 'rgb(4, 5, 6)']], 'or with the colors a site chooses');
 assert.ok(await page.isVisible('.bs-help'), 'the first time, a window says what this is'); assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.bs-help .bs-name .bs-icon > *')).fill), 'rgb(1, 2, 3)', 'with the bubble, filled, beside its name'); await rest(200); await shot('0-help');
 await page.tap('.bs-help .bs-save'); assert.equal(await page.isVisible('.bs-help'), false);
 assert.ok(await page.isVisible(does('add'))); await shot('1-open');
@@ -196,7 +196,7 @@ await page.evaluate(() => { window.endless = true; }); await page.tap(does('talk
 assert.equal(await page.textContent(does('talk')), 'Talk'); await rest(450); await page.tap(does('talk')); await rest(60);
 assert.match(await said(), /Listening/); assert.equal(await page.textContent(does('talk')), 'Stop'); await page.evaluate(() => { window.endless = false; });
 await page.tap(does('talk')); await rest(150);
-// a recogniser that stays silent is replaced once
+// a recognizer that stays silent is replaced once
 const count0 = await page.evaluate(() => { window.mute = true; return window.voices.length; }); await page.tap(does('talk')); await rest(200);
 await page.evaluate(() => { window.mute = false; }); await rest(4300);
 assert.equal(await page.evaluate(() => window.voices.length), count0 + 2); assert.match(await said(), /Listening/);
@@ -208,7 +208,7 @@ assert.match(await said(), /did not start.*Press Talk/); assert.equal(await page
 await page.evaluate(() => { window.mute = false; }); await page.tap(does('talk')); await rest(60); assert.match(await said(), /Listening/);
 await page.tap(does('talk')); await rest(150); await page.tap(does('export')); await rest(100);
 const again = await text(); assert.match(again, /talks: 1/); assert.match(again, /time 1[\s\S]*\[tap 1\][\s\S]*time 2[\s\S]*\[tap 2\][\s\S]*time 3[\s\S]*\[tap 3\][\s\S]*time 4[\s\S]*back again/, again);
-// it starts and hears nothing: a new recogniser is tried, the bar warns, Stop says so, and the next Talk opens the microphone again
+// it starts and hears nothing: a new recognizer is tried, the bar warns, Stop says so, and the next Talk opens the microphone again
 await page.tap(does('clear')); await page.tap(does('clear'));
 await page.evaluate(() => { window.opened = 0; navigator.mediaDevices.getUserMedia = async () => { window.opened++; return { getTracks: () => [{ stop() {} }] }; }; });
 const quiet = await page.evaluate(() => window.voices.length), warns = () => page.locator('.bs-bar.bs-deaf').count();

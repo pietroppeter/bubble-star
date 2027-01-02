@@ -27,7 +27,7 @@
 //
 // A tap inside an element with data-no-talk, such as the buttons of the tool that uses this, is not noted.
 //
-// Chrome and Safari may send the sound to their maker's service to recognise it. This file sends nothing.
+// Chrome and Safari may send the sound to their maker's service to recognize it. This file sends nothing.
 var makeTalker = (function () {
 
   // ---- the text, from what was heard and what happened
@@ -170,10 +170,10 @@ var makeTalker = (function () {
     var root = options.root, host = options.host, language = options.language || 'en-US';
     function ofPage(node) { return root.contains(node) && !host.contains(node); }
     var talk = null, rec = null, on = false, session = null, failures = 0, waiting = 0, ending = 0, asked = 0, kept = 0, last = 0;
-    var deaf = false, seen = [];   // the last start gave no words; what each recogniser since this start told us
+    var deaf = false, seen = [];   // the last start gave no words; what each recognizer since this start told us
     var worked = false, tries = 0, any = false;   // the microphone has worked on this page; starts that gave nothing; words since the last start
 
-    // HOLD. On an iPhone or iPad a recogniser that was stopped leaves every later one without words, in the same page and also after a
+    // HOLD. On an iPhone or iPad a recognizer that was stopped leaves every later one without words, in the same page and also after a
     // reload (tried on Pietro's iPhone on 1 January 2027, in Safari 27.2 and in Arc, with docs/mic-test.html; WebKit bug 321436). One that is never
     // closed hears on. So there stop() leaves the microphone open, and what is said during the pause is thrown away.
     // Every browser on an iPhone is WebKit. An iPad says that it is a Mac, one with a touch screen.
@@ -203,7 +203,7 @@ var makeTalker = (function () {
       drop();
       if (options.held) options.held(false, late);
     }
-    function resume() {   // the same recogniser goes on: what it says from here is new
+    function resume() {   // the same recognizer goes on: what it says from here is new
       var s = session;
       clearTimeout(pausing);
       s.held = false; s.phrases = []; s.kept = []; s.results = 0; s.speech = s.waited = false; s.told.push('again');
@@ -334,7 +334,7 @@ var makeTalker = (function () {
       };
       try { r.start(); } catch (e) { return finish('The microphone could not start: ' + e.message + '. ' + AGAIN); }
       // On an iPhone a later start may give nothing: no start, no words, no error, no end. Then a new
-      // recogniser is tried, and if that is silent too the reader is told. The first start of a page
+      // recognizer is tried, and if that is silent too the reader is told. The first start of a page
       // is left alone, because the browser may be asking for the microphone.
       if (worked) setTimeout(function () { if (mine === session && on && !mine.started) stuck(); }, 4000);
       watch(mine);
@@ -342,7 +342,7 @@ var makeTalker = (function () {
     function watch(mine) {
       // It may also say that it started, and then give no words however long one speaks. Nothing tells
       // that from a reader who is silent, so a new one is tried, once, and then the reader is told.
-      clearTimeout(mine.watching);   // after a pause the same recogniser goes on, and its wait begins again
+      clearTimeout(mine.watching);   // after a pause the same recognizer goes on, and its wait begins again
       mine.watching = setTimeout(function check() {
         if (mine !== session || !on || mine.results || !mine.started) return;
         if (mine.speech && !mine.waited) { mine.waited = true; mine.watching = setTimeout(check, 3000); return; }   // words may be on their way
@@ -388,7 +388,7 @@ var makeTalker = (function () {
         }, 300);
       }, function (e) { go(e.name); });
     }
-    function history() {   // what the recognisers of this start told us, in a line
+    function history() {   // what the recognizers of this start told us, in a line
       var agent = /(Version|Chrome|CriOS|Firefox)\/[\d.]+/.exec(navigator.userAgent);
       // The browser's settings for sound (navigator.audioSession) are read and never set. From 31 December 2026, for a day, stop() set
       // the type to 'auto': on an iPhone each start after that heard nothing, where the version before could stop and start again.
@@ -396,7 +396,7 @@ var makeTalker = (function () {
       return (agent ? agent[0] + '; ' : '') + 'start ' + talk.starts + (talk.pause ? ', ' + talk.pause + ' s after Stop' : '') + '; ' + state + (seen.reopened ? 'microphone opened again: ' + seen.reopened + '; ' : '') +
         seen.map(function (s, i) { return 'try ' + (i + 1) + ': ' + (s.told.join(' ') || 'nothing') + (s.results ? ' and ' + s.results + ' results' : ''); }).join(', ');
     }
-    function drop() {   // let go of a recogniser, so that the next one finds the microphone free
+    function drop() {   // let go of a recognizer, so that the next one finds the microphone free
       var r = rec; session = null; rec = null;
       if (!r) return;
       r.onstart = r.onaudiostart = r.onresult = r.onerror = r.onend = null;
@@ -429,7 +429,7 @@ var makeTalker = (function () {
         return;
       }
       on = false; asked = Date.now();
-      if (!session) return finish();   // between two recognisers there are no last words to wait for
+      if (!session) return finish();   // between two recognizers there are no last words to wait for
       options.say('Waiting for the last words…');
       if (open()) { ending = setTimeout(function () { finish(); }, 1200); return; }
       try { rec.stop(); } catch (e) {}

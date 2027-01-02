@@ -186,7 +186,7 @@
     put('bubble-star-where:tea/docs/plan.nim', { path: '/tea/plan/', title: 'The plan · Tea', source: 'docs/plan.nim' });
     put('bubble-star:tea/docs/plan.nim@v7', [note('1', 'in the coming weeks', 'What comes next', 'Which weeks? Say a month.', '2026-12-30T17:20:00Z'), note('2', 'the second kettle', 'Kettles', 'I did not know there was a first one.', '2026-12-30T17:22:00Z')]);
     put('bubble-star-where:tea/docs/index.nim', { path: '/tea/', title: 'Tea', source: 'docs/index.nim' });
-    put('bubble-star-talks:tea/docs/index.nim@v12', [{ at: '2027-01-01T09:05:00Z', lasted: '0:24', taps: 1, text: '### 1. In “Leaves” (#leaves), at 0:03\n\nI like this picture [tap 1] but the colours are too close, I cannot tell the green tea from the white one.\n\n- tap 1, at 0:05: the picture “Six kinds of leaves”' }]);
+    put('bubble-star-talks:tea/docs/index.nim@v12', [{ at: '2027-01-01T09:05:00Z', lasted: '0:24', taps: 1, text: '### 1. In “Leaves” (#leaves), at 0:03\n\nI like this picture [tap 1] but the colors are too close, I cannot tell the green tea from the white one.\n\n- tap 1, at 0:05: the picture “Six kinds of leaves”' }]);
     put('bubble-star:tea/docs/index.nim@v12', [note('3', '', '', 'The first line is very good.', '2027-01-01T09:02:00Z'), note('4', 'steep', 'Water', 'A link to what this means would help.', '2027-01-01T09:03:00Z')]);
     put('bubble-star-where:tea/docs/cups.nim', { path: '/tea/cups/', title: 'Cups · Tea', source: 'docs/cups.nim' });
     put('bubble-star:tea/docs/cups.nim@v3', [note('5', 'a handle', 'Shapes', 'Show one from the side too.', '2026-12-28T08:00:00Z')]);

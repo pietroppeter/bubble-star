@@ -1,9 +1,9 @@
-## Use it, docs/use-it/index.html: the script tag and its settings, the page's own button, the colours, and nimib. Kept up to date.
+## Use it, docs/use-it/index.html: the script tag and its settings, the page's own button, the colors, and nimib. Kept up to date.
 import nimib
 import blocks
 
 nbInit
-nb.usePage("use-it", "Use it", "How to put Bubble Star on a page: one script tag, its settings, your own button and colours, and one line of Nim for nimib.")
+nb.usePage("use-it", "Use it", "How to put Bubble Star on a page: one script tag, its settings, your own button and colors, and one line of Nim for nimib.")
 
 nbTitle "Use it", """
 One script tag is enough. Everything else on this page is optional.
@@ -92,9 +92,9 @@ When a reader opens the review, the words that somebody commented on have a dash
 - **Which page a comment belongs to.** The issue has to hold a review as *Export* writes it. Its `source` is compared with the page's `data-source`, or its address when one of the two has no source.
 - **What is asked of GitHub.** The reader's browser asks GitHub for the 100 newest open issues and pull requests, so GitHub sees the reader's network address. It asks only when a review is opened, and keeps the answer for five minutes. The repository has to be public. GitHub answers 60 such requests an hour to one network address. After that, the page shows no comments of others until the hour has passed.
 
-## The colours
+## The colors
 
-Bubble Star takes its colours from six CSS variables, when the page sets them:
+Bubble Star takes its colors from six CSS variables, when the page sets them:
 
 ```css
 :root {
@@ -107,13 +107,13 @@ Bubble Star takes its colours from six CSS variables, when the page sets them:
 }
 ```
 
-The bubble in your own button has the colour of the button's text, so it looks like the other icons of your header. While a review is open, the bubble is filled with the colour of the taps. Three more variables change that:
+The bubble in your own button has the color of the button's text, so it looks like the other icons of your header. While a review is open, the bubble is filled with the color of the taps. Three more variables change that:
 
 ```css
 :root {
   --bubble-star-open: #8e3a93;       /* the inside of the open bubble */
   --bubble-star-open-star: #ffffff;  /* its star */
-  --bubble-star-open-line: #0e6e9e;  /* its outline: the colour of the inside, when not set */
+  --bubble-star-open-line: #0e6e9e;  /* its outline: the color of the inside, when not set */
 }
 ```
 
